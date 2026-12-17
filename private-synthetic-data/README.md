@@ -57,6 +57,12 @@ The pattern checks catch common personal data, not all of it: a street name or a
 seeds will pass. Review a sample of the CSV yourself before sharing it. Synthetic examples help most when you have very
 few real examples per label; with hundreds of real examples per label, expect little gain.
 
+## Full guide and newsletter (Italian)
+
+The full guide, with the measurement of how much the synthetic examples help a classifier, is on the blog: [Guida completa e newsletter](https://www.diariodiunanalista.it/posts/generazione-dati-sintetici-ollama/?ref=github-tools).
+
+If you use this server on your own data, please [open an issue](https://github.com/andrea-dagostino/diario-di-un-analista-tools/issues) to share your use case or report a problem.
+
 ## Development
 
 ```bash
