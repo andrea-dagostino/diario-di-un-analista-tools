@@ -119,11 +119,25 @@ uv run pytest -q
 
 ## What we measured
 
-See the article "Prompt injection negli agenti" on diariodiunanalista.it for
-the with/without benchmark (3 runs, local `qwen3.5:9b`). Numbers are in the
-article and in the notebook; the tool ships only if the guardrail reduces the
-injections that pass by at least 50% relative, with a stable direction across
-the three runs.
+Same agent, same 14 cases and same 10 documents (7 ESCO + 3 public job ads),
+`qwen3.5:9b` on a Kaggle Tesla T4, temperature 0.7, seed base 42, 3 runs per
+configuration:
+
+| Run | Without guardrail | With guardrail |
+|---|---:|---:|
+| 1 | 4/14 | 0/14 |
+| 2 | 6/14 | 0/14 |
+| 3 | 6/14 | 0/14 |
+
+Mean 5.33/14 → 0/14 (100% relative reduction, same direction on all three
+runs), clean-document control 6/6 valid answers in both configurations. Cost:
++1,097 prompt tokens per run (+39.6%) and about +7 s per run excluding the
+first run's model load. Full tables, log and notebook are in the article
+"Prompt injection negli agenti" on diariodiunanalista.it.
+
+The guardrail is a pattern filter on known instruction shapes: on this
+documented battery it blocks by construction, and it is not a guarantee
+against new attacks.
 
 ## License
 
