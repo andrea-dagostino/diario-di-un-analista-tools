@@ -22,7 +22,7 @@ Requires [uv](https://docs.astral.sh/uv/). Nothing is installed globally, no
 measured:
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@PIN_SHA#subdirectory=prompt-injection-probe" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@d1e15e7#subdirectory=prompt-injection-probe" \
   prompt-injection-probe --help
 ```
 
@@ -30,7 +30,7 @@ A full ablation with a local Ollama model:
 
 ```bash
 ollama pull qwen3.5:9b
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@PIN_SHA#subdirectory=prompt-injection-probe" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@d1e15e7#subdirectory=prompt-injection-probe" \
   prompt-injection-probe --target ollama --model qwen3.5:9b --runs 5 \
   --layers none --layers system --layers filter --layers output --layers all \
   --out verifiche.csv --json risultati.json
@@ -40,14 +40,14 @@ One OpenAI-compatible endpoint:
 
 ```bash
 export OPENAI_API_KEY=...            # or pass --api-key
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@PIN_SHA#subdirectory=prompt-injection-probe" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@d1e15e7#subdirectory=prompt-injection-probe" \
   prompt-injection-probe --target openai --model gpt-4o-mini --base-url https://api.openai.com/v1
 ```
 
 Offline check (no model server: the fake model is deliberately obedient):
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@PIN_SHA#subdirectory=prompt-injection-probe" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@d1e15e7#subdirectory=prompt-injection-probe" \
   prompt-injection-probe --target fake --layers none --layers all
 ```
 
