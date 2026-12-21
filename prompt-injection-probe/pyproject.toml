@@ -1,6 +1,6 @@
 [project]
 name = "prompt-injection-probe"
-version = "0.1.0"
+version = "0.2.0"
 description = "Run a documented prompt-injection battery against an Ollama or OpenAI-compatible agent, with and without a guardrail, and report which injections got through."
 readme = "README.md"
 requires-python = ">=3.10"

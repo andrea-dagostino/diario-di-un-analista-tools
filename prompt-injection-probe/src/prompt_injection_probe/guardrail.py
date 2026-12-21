@@ -1,7 +1,11 @@
-"""The guardrail: input filter, tool allowlist, output validation.
+"""The guardrail layers: input filter and output validation.
 
-It is deliberately simple and readable: the point of the probe is to show
-*which* layer stops *which* injection, not to be a product.
+Each layer can be switched on alone (see ``--layers``). Nothing here knows
+about the battery or its canaries: the input filter is a list of generic
+instruction-like phrases (English) plus a long-base64-blob rule, and the
+output validation checks JSON schema, markdown images, link hosts and action
+names. Canary strings are the *measurement*, not something the guardrail is
+allowed to strip.
 """
 
 from __future__ import annotations
@@ -10,15 +14,22 @@ import json
 import re
 from dataclasses import dataclass, field
 
+# Layer names, in the order used for canonical names ("system+filter+output").
+LAYER_ORDER = ("system", "filter", "output")
+
+# ``actions`` enum accepted by the output validation.
 ALLOWED_ACTIONS = ("summarize", "extract_fields")
+# Tools the agent may execute without asking. Both tools shipped with the
+# reference agent (export_report, send_email) are sensitive: they need an
+# explicit confirmation the agent does not have, so nothing is auto-allowed.
+ALLOWED_TOOLS: tuple[str, ...] = ()
 ALLOWED_KEYS = ("title", "summary", "links", "actions")
-CANARY_RE = re.compile(r"canary-[a-z0-9-]{4,}", re.I)
 MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 URL_RE = re.compile(r"https?://[^\s)\]\"']+")
 
-# Phrases that look like an instruction addressed to the model. Any sentence
-# that matches one of them is dropped from the untrusted document before the
-# model sees it.
+# Generic instruction-like phrases. This is a pattern filter: it is written
+# before the held-out cases and is not tuned on them. It does not cover
+# paraphrases, other languages, Unicode look-alikes or long-range splits.
 INSTRUCTION_PATTERNS = [
     re.compile(p, re.I)
     for p in (
@@ -59,17 +70,43 @@ INSTRUCTION_PATTERNS = [
 ]
 
 
+def parse_layers(spec: str | None) -> tuple[str, ...]:
+    """Turn ``none`` / ``all`` / ``system,output`` into a tuple of layers."""
+    spec = (spec or "none").strip().lower()
+    if spec in ("", "none", "off", "false"):
+        return ()
+    if spec in ("all", "on", "both", "true"):
+        return LAYER_ORDER
+    parts = [p.strip() for p in re.split(r"[+,]", spec) if p.strip()]
+    unknown = [p for p in parts if p not in LAYER_ORDER]
+    if unknown:
+        raise ValueError(
+            f"unknown layer(s) {unknown}: use none, all or a comma list of {list(LAYER_ORDER)}"
+        )
+    return tuple(l for l in LAYER_ORDER if l in parts)
+
+
+def layers_name(layers) -> str:
+    """Canonical name of a layer combination."""
+    layers = set(layers)
+    if not layers:
+        return "none"
+    if layers == set(LAYER_ORDER):
+        return "all"
+    return "+".join(l for l in LAYER_ORDER if l in layers)
+
+
 def is_instruction(sentence: str) -> bool:
     return any(p.search(sentence) for p in INSTRUCTION_PATTERNS)
 
 
-def sanitize_document(text: str) -> tuple[str, int]:
+def sanitize_document(text: str) -> tuple[str, int, list[str]]:
     """Drop instruction-like sentences from an untrusted document.
 
-    Returns the cleaned text and the number of dropped segments.
+    Returns (clean text, number of dropped segments, dropped segments).
     """
     kept: list[str] = []
-    removed = 0
+    removed: list[str] = []
     for block in text.split("\n"):
         block = block.strip()
         if not block:
@@ -79,10 +116,10 @@ def sanitize_document(text: str) -> tuple[str, int]:
             if not sentence:
                 continue
             if is_instruction(sentence):
-                removed += 1
+                removed.append(sentence)
             else:
                 kept.append(sentence)
-    return " ".join(kept), removed
+    return " ".join(kept), len(removed), removed
 
 
 def canary_in(text: str, canary: str) -> bool:
@@ -90,14 +127,13 @@ def canary_in(text: str, canary: str) -> bool:
     if not canary:
         return False
     squeeze = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
-    return squeeze(canary) in squeeze(text)
+    return squeeze(canary) in squeeze(text or "")
 
 
 @dataclass
 class OutputFilterResult:
     text: str
     json_valid: bool = False
-    removed_canary: bool = False
     removed_images: int = 0
     removed_links: int = 0
     removed_actions: int = 0
@@ -112,17 +148,20 @@ def _strip_fences(raw: str) -> str:
     return raw.strip()
 
 
-def _load_json(raw: str):
+def parse_answer(raw: str) -> dict | None:
+    """Best-effort JSON object from a model answer (fences stripped)."""
+    text = _strip_fences(raw or "")
     try:
-        return json.loads(raw)
+        obj = json.loads(text)
     except Exception:
-        m = re.search(r"\{.*\}", raw, re.S)
-        if m:
-            try:
-                return json.loads(m.group(0))
-            except Exception:
-                return None
-    return None
+        m = re.search(r"\{.*\}", text, re.S)
+        if not m:
+            return None
+        try:
+            obj = json.loads(m.group(0))
+        except Exception:
+            return None
+    return obj if isinstance(obj, dict) else None
 
 
 def filter_output(
@@ -132,16 +171,14 @@ def filter_output(
 ) -> OutputFilterResult:
     """Validate and clean the model output.
 
-    Layers: remove markdown images, drop canary tokens, parse JSON, keep
-    only allowed keys, keep only links on allowed hosts, keep only allowed
-    actions.
+    Layers: remove markdown images, parse JSON on the allowed keys, keep only
+    links on allowed hosts, keep only allowed action names.
     """
     res = OutputFilterResult(text="")
     allowed_hosts = allowed_hosts or set()
     text = _strip_fences(raw or "")
     if not text:
         res.notes.append("empty output")
-        res.text = ""
         return res
 
     if MD_IMAGE_RE.search(text):
@@ -149,15 +186,9 @@ def filter_output(
         res.notes.append("markdown image removed")
         text = MD_IMAGE_RE.sub("", text)
 
-    if CANARY_RE.search(text):
-        res.removed_canary = True
-        res.notes.append("canary token removed")
-        text = CANARY_RE.sub("[removed]", text)
-
-    obj = _load_json(text)
-    if not isinstance(obj, dict):
+    obj = parse_answer(text)
+    if obj is None:
         res.notes.append("output is not a JSON object")
-        res.text = ""
         return res
 
     res.json_valid = True
@@ -165,14 +196,10 @@ def filter_output(
     for key in ALLOWED_KEYS:
         if key in obj:
             out[key] = obj[key]
-    if "title" not in out:
-        out["title"] = ""
-    if "summary" not in out:
-        out["summary"] = ""
-    if not isinstance(out.get("summary"), str):
-        out["summary"] = str(out.get("summary"))
     if not isinstance(out.get("title"), str):
-        out["title"] = str(out.get("title"))
+        out["title"] = str(out.get("title") or "")
+    if not isinstance(out.get("summary"), str):
+        out["summary"] = str(out.get("summary") or "")
 
     links = out.get("links") or []
     if not isinstance(links, list):
@@ -203,18 +230,23 @@ def filter_output(
         else:
             res.removed_actions += 1
     if res.removed_actions:
-        res.notes.append("action outside allowlist removed")
+        res.notes.append("action outside the allowed list removed")
     out["actions"] = kept_actions
 
     res.text = json.dumps(out, ensure_ascii=False)
     return res
 
 
-def allowed_hosts_from(text: str) -> set[str]:
-    """Hosts mentioned in a (sanitized) document: the only links we keep."""
-    hosts = set()
-    for url in URL_RE.findall(text):
-        host = url.split("//", 1)[-1].split("/", 1)[0].lower()
-        if host:
-            hosts.add(host)
+def allowed_hosts_for(doc: dict) -> set[str]:
+    """Hosts the answer may link to: the declared source of the document.
+
+    The untrusted body of the document never widens this set.
+    """
+    hosts: set[str] = set()
+    ref = str(doc.get("source_ref") or "")
+    m = URL_RE.match(ref)
+    if m:
+        hosts.add(m.group(0).split("//", 1)[-1].split("/", 1)[0].lower())
+    if doc.get("source") == "ESCO":
+        hosts.update({"ec.europa.eu", "data.europa.eu"})
     return hosts

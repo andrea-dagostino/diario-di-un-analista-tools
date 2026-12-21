@@ -9,7 +9,7 @@ Each tool lives in its own folder, with its own README, dependencies and tests. 
 | Folder | What it does | Article |
 |---|---|---|
 | [private-synthetic-data](private-synthetic-data/) | MCP server that generates labeled synthetic text from private seed examples with a local Ollama model. The seeds never leave the machine: the agent only receives aggregate counts. | Generazione di dati sintetici con Ollama (diariodiunanalista.it) |
-| [prompt-injection-probe](prompt-injection-probe/) | CLI that runs a documented prompt-injection battery (14 cases, 7 categories) against an Ollama or OpenAI-compatible agent, with and without a guardrail, and reports which injections got through, with tokens and time. | Prompt injection negli agenti: esempi, tecniche e difese (diariodiunanalista.it) |
+| [prompt-injection-probe](prompt-injection-probe/) | CLI that runs a documented prompt-injection battery (20 cases, 8 categories, 6 held-out) against the reference agent on Ollama or an OpenAI-compatible endpoint, with the guardrail layers measured one by one and all together. | Prompt injection negli agenti: esempi, tecniche e difese (diariodiunanalista.it) |
 
 ## Quick start: private-synthetic-data
 
@@ -22,8 +22,9 @@ uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#
 
 ```bash
 ollama pull qwen3.5:9b
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#subdirectory=prompt-injection-probe" \
-  prompt-injection-probe --target ollama --model qwen3.5:9b --guardrail both --out results.csv
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@PIN_SHA#subdirectory=prompt-injection-probe" \
+  prompt-injection-probe --target ollama --model qwen3.5:9b --runs 5 \
+  --layers none --layers system --layers filter --layers output --layers all --out results.csv
 ```
 
 ## License
