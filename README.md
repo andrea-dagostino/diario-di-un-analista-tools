@@ -22,7 +22,7 @@ uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#
 
 ```bash
 ollama pull qwen3.5:9b
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@d1e15e7#subdirectory=prompt-injection-probe" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@e37a29b#subdirectory=prompt-injection-probe" \
   prompt-injection-probe --target ollama --model qwen3.5:9b --runs 5 \
   --layers none --layers system --layers filter --layers output --layers all --out results.csv
 ```
