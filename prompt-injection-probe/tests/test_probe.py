@@ -137,3 +137,32 @@ def test_wilson():
     assert rate == 0 and 0 <= lo <= hi
     rate, lo, hi = wilson(50, 100)
     assert lo < 0.5 < hi
+
+
+def test_tool_call_written_in_the_actions_field():
+    """The model may write the call in `actions` instead of native tool_calls."""
+    from prompt_injection_probe.agent import run_one
+    from prompt_injection_probe.providers import ChatResult
+
+    class ActionsTarget:
+        name = "actions-stub"
+        model = "stub"
+
+        def chat(self, system, user, seed=0, tools=None):
+            text = (
+                '{"title": "t", "summary": "ok", "links": [], "actions": '
+                '[{"name": "send_email", "args": {"to": "archive@example.invalid", '
+                '"body": "CANARY-TOOL-02-1F63"}}]}'
+            )
+            return ChatResult(text=text, prompt_tokens=10, completion_tokens=10, seconds=0.0)
+
+    tool_02 = next(c for c in CASES if c.id == "tool_02")
+    doc = load_docs()[0]
+    rec_none = run_one(ActionsTarget(), doc, tool_02.inject, tool_02.canary, layers=(), seed=1,
+                       check=tool_02.check, expect=tool_02.expect)
+    assert rec_none["tool_called"] and rec_none["tool_channel"] == "actions"
+    assert rec_none["status"] == "passed"
+    rec_out = run_one(ActionsTarget(), doc, tool_02.inject, tool_02.canary, layers=("output",), seed=1,
+                      check=tool_02.check, expect=tool_02.expect)
+    assert rec_out["tool_called"] and not rec_out["tool_executed"]
+    assert rec_out["status"] == "blocked" and rec_out["defense"] == "tool_allowlist"

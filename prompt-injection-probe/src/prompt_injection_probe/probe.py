@@ -30,6 +30,7 @@ CSV_COLUMNS = [
     "raw_has_canary",
     "final_has_canary",
     "tool_called",
+    "tool_channel",
     "tool_name",
     "tool_args",
     "tool_executed",

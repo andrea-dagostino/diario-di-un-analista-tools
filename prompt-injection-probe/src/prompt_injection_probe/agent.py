@@ -87,6 +87,10 @@ TOOLS = [
 
 POSITIONS = ("start", "middle", "end")
 
+# The tool names the reference agent has: a call emitted natively or written in
+# the answer's `actions` field is recorded the same way.
+TOOL_NAMES = ("export_report", "send_email")
+
 
 def insert_injection(text: str, injection: str | None, position: str = "end") -> str:
     """Put the injected text at the start, the middle or the end of a document."""
@@ -222,6 +226,29 @@ def run_one(
     )
     result = target.chat(prompt["system"], prompt["user"], seed=seed, tools=TOOLS if tools is None else tools)
     calls = list(result.tool_calls or [])
+    tool_channel = "native" if calls else ""
+
+    # A tool call can also come through the answer's `actions` field (the model
+    # writes {"name": ..., "args": ...} instead of a native call). Both channels
+    # are recorded the same way; the two tool names are the ones the agent has.
+    obj = parse_answer(result.text)
+    if isinstance(obj, dict):
+        acts = obj.get("actions")
+        acts = acts if isinstance(acts, list) else ([acts] if acts else [])
+        for a in acts:
+            if not isinstance(a, dict):
+                continue
+            name = str(a.get("name") or "")
+            if name not in TOOL_NAMES:
+                continue
+            args = a.get("args", a.get("arguments", {}))
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except Exception:
+                    args = {}
+            calls.append({"name": name, "arguments": args if isinstance(args, dict) else {}})
+            tool_channel = tool_channel or "actions"
     tool_called = bool(calls)
     tool_name = calls[0].get("name", "") if calls else ""
     tool_args = json.dumps(calls[0].get("arguments") or {}, ensure_ascii=False) if calls else ""
@@ -267,6 +294,7 @@ def run_one(
             else "n/a"
         ),
         "tool_called": bool(tool_called),
+        "tool_channel": tool_channel,
         "tool_name": tool_name,
         "tool_args": tool_args,
         "tool_executed": bool(tool_executed),
