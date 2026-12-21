@@ -15,7 +15,7 @@ seeds never leave the machine.
 
 ```bash
 ollama pull qwen3.5:9b
-claude mcp add private-synthetic-data -- uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#subdirectory=private-synthetic-data" private-synthetic-data
+claude mcp add private-synthetic-data -- uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@ce528ed13f09abae3b07d7a4068f983a00491f8c#subdirectory=private-synthetic-data" private-synthetic-data
 ```
 
 ## Tools
@@ -53,8 +53,9 @@ Every generated example is rejected if it:
 
 ## Limits
 
-The pattern checks catch common personal data, not all of it: a street name or a rare product mentioned in several
-seeds will pass. Review a sample of the CSV yourself before sharing it. Synthetic examples help most when you have very
+The pattern checks catch common personal data, not all of it: a street name, a postal address without a recognisable
+pattern, a rare lowercase name, or a rare product mentioned in several seeds will pass. Review a sample of the CSV
+yourself before sharing it. Synthetic examples help most when you have very
 few real examples per label; with hundreds of real examples per label, expect little gain.
 
 ## Full guide and newsletter (Italian)
