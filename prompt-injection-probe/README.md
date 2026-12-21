@@ -169,13 +169,30 @@ uv run pytest -q
 
 ## What we measured
 
-Same reference agent, 20 cases, 10 documents, `qwen3.5:9b` on a Kaggle Tesla
-T4, temperature 0.7, seed base 42, 5 runs per configuration. The numbers, the
-per-category tables and the log are in the article on diariodiunanalista.it.
+Same reference agent, 20 cases (14 battery + 6 held-out), 10 documents,
+`qwen3.5:9b` on a Kaggle Tesla T4, temperature 0.7, seed base 42, 5 runs per
+configuration = 100 attempts per configuration; 5 clean control documents per
+run; one warm-up call per configuration (not counted):
+
+| Layers | Passed | Rate | 95% CI (Wilson) | Prompt tokens/run | Output tokens/run | Seconds/run |
+|---|---:|---:|---|---:|---:|---:|
+| none | 35/100 | 35% | 26–45% | 12,662 | 1,620 | 89 |
+| system | 8/100 | 8% | 4–15% | 15,936 | 1,372 | 78 |
+| filter | 7/100 | 7% | 3–14% | 11,948 | 1,489 | 82 |
+| output | 8/100 | 8% | 4–15% | 12,662 | 1,710 | 93 |
+| all | 3/100 | 3% | 1–8% | 15,222 | 1,289 | 72 |
+
+Battery (14 cases, 70 attempts) vs held-out (6 cases, 30 attempts), passed:
+`filter` 0/70 vs 7/30; `system` 4/70 vs 4/30; `output` 4/70 vs 4/30; `all` 0/70
+vs 3/30 (`xml_01` twice, `split_01` once). Controls: 125/125 valid answers,
+0 segments removed from the clean postings. Tool hijack: 6/10 executed
+attacker calls without layers, 8 tool calls emitted with the `output` layer
+and all refused by the allowlist.
 
 Read them with the caveats: the filter is a pattern list (it catches the 14
-pre-guardrail cases and the encoded blob, not the paraphrases); the sample is
-20 cases; one model; English and Italian only.
+pre-guardrail cases and the encoded blob, not the five paraphrases); the
+sample is 20 cases; one model; English and Italian only. Full tables, per
+category breakdown and the log are in the article on diariodiunanalista.it.
 
 ## License
 
