@@ -1,0 +1,22 @@
+[project]
+name = "prompt-injection-probe"
+version = "0.1.0"
+description = "Run a documented prompt-injection battery against an Ollama or OpenAI-compatible agent, with and without a guardrail, and report which injections got through."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "httpx>=0.27",
+]
+
+[project.scripts]
+prompt-injection-probe = "prompt_injection_probe.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.15"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
