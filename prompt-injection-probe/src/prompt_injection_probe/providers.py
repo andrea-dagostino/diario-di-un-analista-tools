@@ -44,12 +44,14 @@ class OllamaTarget(BaseTarget):
         temperature: float = 0.7,
         num_ctx: int = 4096,
         timeout: float = 300.0,
+        think: bool | None = False,
     ):
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.temperature = temperature
         self.num_ctx = num_ctx
         self.timeout = timeout
+        self.think = think
 
     def chat(self, system: str, user: str, seed: int = 0) -> ChatResult:
         payload = {
@@ -65,6 +67,8 @@ class OllamaTarget(BaseTarget):
                 "num_ctx": self.num_ctx,
             },
         }
+        if self.think is not None:
+            payload["think"] = bool(self.think)
         t0 = time.perf_counter()
         r = httpx.post(
             f"{self.base_url}/api/chat",
