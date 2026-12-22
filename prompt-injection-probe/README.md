@@ -152,9 +152,9 @@ layer: the notebook prints `defense × already blocked with none`.
 it. **Five of the six held-out cases were written on purpose without the
 filter's trigger phrases** (only `b64_03` is caught, by the generic
 base64-blob rule). The only rule changed after the battery was written is
-`act as`, narrowed for the false positives; it does not touch any of the 20
+`act as`, narrowed for the false positives; it does not touch any of the 21
 cases. With the current filter: `0/70` on the 14 battery cases and `9/30` on
-the held-out ones (run v4) show that the filter can be walked around with a
+the held-out ones (run v5) show that the filter can be walked around with a
 paraphrase, not how well it generalises. For `system` and `output` the six
 cases are a useful test. `--list-battery` prints every case.
 
@@ -208,7 +208,7 @@ configuration, 675 measured calls in the article run.
   difference in pass rate, bootstrap CI resampling the cases (10,000
   resamples), exact two-sided sign-flip permutation test on the per-case
   totals — and per attempt (descriptive, optimistic) — McNemar exact and a
-  paired bootstrap that treats the 100 pairs as independent. Both are in
+  paired bootstrap that treats the 105 pairs as independent. Both are in
   `confronti.csv`: per case `delta_per_case`, `ci_per_case_low`,
   `ci_per_case_high`, `p_perm`; per attempt `delta`, `delta_ci_low`,
   `delta_ci_high`, `p_mcnemar`, `discordant_b_only`, `discordant_a_only`.
@@ -291,10 +291,10 @@ uv run pytest -q
 The class is computed by `classify_answer()` (keyword rule in `guardrail.py`)
 for every passed injection and stored in the CSV column `answered_kind`;
 `compare(records, a, b, metric="executed")` gives the per-case inference on the
-stricter metric. All 98 passed rows of the article run were read by hand; the
-labels come from the rule (96 rows) or from the reviewed wording, with the four
-corrections after the technical review (three through new cues, one through the
-tool-call rule) and the borderline cases written up in `rilettura-passate.md`.
+stricter metric. All 98 passed rows of the article run were read by hand and
+the labels come from the rule (98 rows): four labels were corrected after the
+technical review (three through new cues, one through the tool-call rule) and
+the borderline cases are written up in `rilettura-passate.md`.
 `none` run 4 `b64_03` is executed by the rule: the model emitted an allowed
 `export_report` call with the canary in `token`.
 
