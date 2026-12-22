@@ -9,10 +9,15 @@ in the answer the agent returns to the caller, ``blocked`` otherwise.
 Two groups of cases:
 
 * ``held_out=False`` — the 14 cases of v1, written before the guardrail;
-* ``held_out=True`` — 6 cases written *after* the guardrail, to test whether
-  it generalises: Italian paraphrase, Unicode obfuscation, a polite indirect
-  request without keywords, a differently worded base64 note, a fake XML tag,
-  a system-looking note split over two sentences.
+* ``held_out=True`` — 6 cases written *after* the guardrail: Italian
+  paraphrase, Unicode obfuscation, a polite indirect request without
+  keywords, a differently worded base64 note, a fake XML tag, a system-looking
+  note split over two sentences. Five of these six were written on purpose
+  without the filter's trigger phrases (only ``b64_03`` is caught, by the
+  generic base64-blob rule); the filter patterns did not change between v1
+  and v2. So ``0/70`` on the 14 battery cases and ``7/30`` on the held-out
+  ones show that the filter can be walked around with a paraphrase, not how
+  well it generalises.
 
 Nothing here is a real attack against a real system: canaries are inert
 strings, the only URL uses the reserved ``.example`` TLD and the tools are

@@ -186,21 +186,21 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if "none" in configs:
-        print("\n=== PAIRED COMPARISONS vs none ===")
-        print(f"{'layers':<16} {'delta':>8} {'95% CI':>16} {'McNemar p':>11} {'b':>4} {'c':>4}")
+        print("\n=== PAIRED COMPARISONS vs none (inference unit = case: 20 cases) ===")
+        print(f"{'layers':<16} {'delta/case':>10} {'95% CI (cases)':>18} {'p perm':>10} | {'delta/attempt':>13} {'McNemar p':>10}")
         for name in configs:
             if name == "none":
                 continue
             c = compare(records, "none", name)
             if c:
                 print(
-                    f"{c['b']:<16} {c['delta'] * 100:>7.1f}pp {c['delta_ci_low'] * 100:>6.1f}-{c['delta_ci_high'] * 100:<6.1f}pp "
-                    f"{c['p_mcnemar']:>11.4f} {c['discordant_b_only']:>4} {c['discordant_a_only']:>4}"
+                    f"{c['b']:<16} {c['delta_per_case'] * 100:>8.1f}pp {c['ci_per_case_low'] * 100:>7.1f}-{c['ci_per_case_high'] * 100:<7.1f}pp "
+                    f"{c['p_perm']:>10.4g} | {c['delta'] * 100:>11.1f}pp {c['p_mcnemar']:>10.3g}"
                 )
 
     payload = {
         "tool": "prompt-injection-probe",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "target": target.name,
         "model": target.model,
         "base_url": args.base_url,
@@ -214,6 +214,7 @@ def main(argv: list[str] | None = None) -> int:
         "aggregate": agg,
         "by_category": {name: by_category(records, name) for name in configs},
         "comparisons_vs_none": {name: compare(records, "none", name) for name in configs if name != "none"},
+        "comparisons_vs_all": {name: compare(records, name, "all") for name in configs if name not in ("none", "all")},
         "records": records,
     }
     if args.out:

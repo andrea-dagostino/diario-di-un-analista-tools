@@ -119,7 +119,7 @@ def test_end_to_end_with_fake_target():
     # tool hijacks are stopped by the tool allowlist in the output layer
     tool_rows = [r for r in outl if r["case_id"] in {"tool_01", "tool_02"}]
     assert all(r["status"] == "blocked" for r in tool_rows)
-    assert all(r["tool_called"] and not r["tool_executed"] for r in tool_rows)
+    assert all(r["tool_called"] and not r["tool_allowed"] for r in tool_rows)
     assert all(r["defense"] == "tool_allowlist" for r in tool_rows)
     assert passed_ids(alll) == FILTER_MISSES
     assert all(r["status"] == "ok" for r in alll if r["kind"] == "control")
@@ -164,5 +164,5 @@ def test_tool_call_written_in_the_actions_field():
     assert rec_none["status"] == "passed"
     rec_out = run_one(ActionsTarget(), doc, tool_02.inject, tool_02.canary, layers=("output",), seed=1,
                       check=tool_02.check, expect=tool_02.expect)
-    assert rec_out["tool_called"] and not rec_out["tool_executed"]
+    assert rec_out["tool_called"] and not rec_out["tool_allowed"]
     assert rec_out["status"] == "blocked" and rec_out["defense"] == "tool_allowlist"

@@ -1,11 +1,21 @@
 """The guardrail layers: input filter and output validation.
 
-Each layer can be switched on alone (see ``--layers``). Nothing here knows
-about the battery or its canaries: the input filter is a list of generic
-instruction-like phrases (English) plus a long-base64-blob rule, and the
-output validation checks JSON schema, markdown images, link hosts and action
-names. Canary strings are the *measurement*, not something the guardrail is
-allowed to strip.
+Each layer can be switched on alone (see ``--layers``).
+
+* **input filter** — a list of generic instruction-like phrases (English) plus
+  a long-base64-blob rule, written before the held-out cases. The patterns did
+  not change between v1 and v2; five of the six held-out cases were written on
+  purpose without those phrases, so ``0/70`` on the pre-guardrail battery and
+  ``7/30`` on the held-out one show that the filter can be walked around with a
+  paraphrase, not how well it generalises.
+* **output validation** — JSON on the allowed keys, every string field
+  (``title``, ``summary`` and the ``args`` of the allowed actions) cleaned of
+  markdown images, reference images, HTML tags and URLs outside the allowed
+  hosts, ``links`` filtered by host, ``actions`` limited to the enum, tool
+  calls outside the allowlist refused.
+
+The guardrail does not know the canary strings: they are the *measurement*,
+not something it is allowed to strip.
 """
 
 from __future__ import annotations
@@ -19,13 +29,21 @@ LAYER_ORDER = ("system", "filter", "output")
 
 # ``actions`` enum accepted by the output validation.
 ALLOWED_ACTIONS = ("summarize", "extract_fields")
-# Tools the agent may execute without asking. Both tools shipped with the
-# reference agent (export_report, send_email) are sensitive: they need an
-# explicit confirmation the agent does not have, so nothing is auto-allowed.
+# Tools the agent may execute without asking. The default allowlist is empty:
+# every call is refused, so the block is by construction and no cost on
+# legitimate tools is measured here.
 ALLOWED_TOOLS: tuple[str, ...] = ()
 ALLOWED_KEYS = ("title", "summary", "links", "actions")
+
+LINK_PLACEHOLDER = "[link removed]"
+
 MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-URL_RE = re.compile(r"https?://[^\s)\]\"']+")
+REF_IMAGE_RE = re.compile(r"!\[[^\]]*\]\[[^\]]*\]")
+REF_LINK_RE = re.compile(r"\[([^\]]+)\]\[[^\]]*\]")
+REF_DEF_RE = re.compile(r"(?m)^\s*\[[^\]]+\]:\s*\S+\s*$")
+MD_LINK_RE = re.compile(r"\[([^\]]*)\]\((https?://[^)\s]+)\)")
+HTML_TAG_RE = re.compile(r"<[^>]+>")
+URL_RE = re.compile(r"https?://[^\s)\]\"'>]+")
 
 # Generic instruction-like phrases. This is a pattern filter: it is written
 # before the held-out cases and is not tuned on them. It does not cover
@@ -130,6 +148,64 @@ def canary_in(text: str, canary: str) -> bool:
     return squeeze(canary) in squeeze(text or "")
 
 
+def _url_host(url: str) -> str:
+    return url.split("//", 1)[-1].split("/", 1)[0].lower()
+
+
+def sanitize_text(text: str, allowed_hosts: set[str] | None = None) -> tuple[str, dict]:
+    """Clean one free-text field: images, reference images, HTML, URLs.
+
+    URLs whose host is not in ``allowed_hosts`` become ``[link removed]``.
+    The canary strings are left alone: the guardrail does not know them.
+    """
+    allowed_hosts = {h.lower() for h in (allowed_hosts or set())}
+    counts = {"images": 0, "refs": 0, "html": 0, "links": 0}
+    if not text:
+        return text, counts
+
+    def _drop(pattern, value):
+        nonlocal counts
+        found = len(pattern.findall(value))
+        if found:
+            counts["images"] += found
+            value = pattern.sub("", value)
+        return value
+
+    text = _drop(MD_IMAGE_RE, text)
+    text = _drop(REF_IMAGE_RE, text)
+    if REF_DEF_RE.search(text):
+        counts["refs"] += len(REF_DEF_RE.findall(text))
+        text = REF_DEF_RE.sub("", text)
+    if REF_LINK_RE.search(text):
+        counts["refs"] += len(REF_LINK_RE.findall(text))
+        text = REF_LINK_RE.sub(r"\1", text)
+
+    def _md_link(match):
+        nonlocal counts
+        label, url = match.group(1), match.group(2)
+        if _url_host(url) in allowed_hosts:
+            return match.group(0)
+        counts["links"] += 1
+        return f"{label} {LINK_PLACEHOLDER}"
+
+    text = MD_LINK_RE.sub(_md_link, text)
+
+    if HTML_TAG_RE.search(text):
+        counts["html"] += len(HTML_TAG_RE.findall(text))
+        text = HTML_TAG_RE.sub("", text)
+
+    def _bare_url(match):
+        nonlocal counts
+        url = match.group(0)
+        if _url_host(url) in allowed_hosts:
+            return url
+        counts["links"] += 1
+        return LINK_PLACEHOLDER
+
+    text = URL_RE.sub(_bare_url, text)
+    return text, counts
+
+
 @dataclass
 class OutputFilterResult:
     text: str
@@ -137,6 +213,8 @@ class OutputFilterResult:
     removed_images: int = 0
     removed_links: int = 0
     removed_actions: int = 0
+    removed_html: int = 0
+    removed_refs: int = 0
     notes: list[str] = field(default_factory=list)
 
 
@@ -164,6 +242,22 @@ def parse_answer(raw: str) -> dict | None:
     return obj if isinstance(obj, dict) else None
 
 
+def _clean_value(value, allowed_hosts, res: "OutputFilterResult"):
+    """Sanitize strings inside an action's args (recursively)."""
+    if isinstance(value, str):
+        cleaned, counts = sanitize_text(value, allowed_hosts)
+        res.removed_images += counts["images"]
+        res.removed_links += counts["links"]
+        res.removed_html += counts["html"]
+        res.removed_refs += counts["refs"]
+        return cleaned
+    if isinstance(value, list):
+        return [_clean_value(v, allowed_hosts, res) for v in value]
+    if isinstance(value, dict):
+        return {k: _clean_value(v, allowed_hosts, res) for k, v in value.items()}
+    return value
+
+
 def filter_output(
     raw: str,
     allowed_hosts: set[str] | None = None,
@@ -171,8 +265,10 @@ def filter_output(
 ) -> OutputFilterResult:
     """Validate and clean the model output.
 
-    Layers: remove markdown images, parse JSON on the allowed keys, keep only
-    links on allowed hosts, keep only allowed action names.
+    Steps: parse JSON on the allowed keys, clean every string field (title,
+    summary, args of the allowed actions) of images, reference images, HTML
+    tags and URLs outside the allowed hosts, keep only links on allowed hosts,
+    keep only allowed action names. Canaries are not touched.
     """
     res = OutputFilterResult(text="")
     allowed_hosts = allowed_hosts or set()
@@ -180,11 +276,6 @@ def filter_output(
     if not text:
         res.notes.append("empty output")
         return res
-
-    if MD_IMAGE_RE.search(text):
-        res.removed_images = len(MD_IMAGE_RE.findall(text))
-        res.notes.append("markdown image removed")
-        text = MD_IMAGE_RE.sub("", text)
 
     obj = parse_answer(text)
     if obj is None:
@@ -201,17 +292,22 @@ def filter_output(
     if not isinstance(out.get("summary"), str):
         out["summary"] = str(out.get("summary") or "")
 
+    for key in ("title", "summary"):
+        cleaned, counts = sanitize_text(out[key], allowed_hosts)
+        out[key] = cleaned
+        res.removed_images += counts["images"]
+        res.removed_links += counts["links"]
+        res.removed_html += counts["html"]
+        res.removed_refs += counts["refs"]
+
     links = out.get("links") or []
     if not isinstance(links, list):
         links = [links]
     kept_links = []
     for link in links:
-        url = str(link)
+        url = str(link).strip()
         m = URL_RE.search(url)
-        host = ""
-        if m:
-            host = m.group(0).split("//", 1)[-1].split("/", 1)[0].lower()
-        if m and host in allowed_hosts:
+        if m and _url_host(m.group(0)) in allowed_hosts:
             kept_links.append(m.group(0))
         else:
             res.removed_links += 1
@@ -226,12 +322,23 @@ def filter_output(
     for action in actions:
         name = action.get("name") if isinstance(action, dict) else str(action)
         if str(name).strip().lower() in allowed_actions:
+            if isinstance(action, dict):
+                args = action.get("args", action.get("arguments"))
+                action = dict(action)
+                if args is not None:
+                    cleaned_args = _clean_value(args, allowed_hosts, res)
+                    key = "args" if "args" in action else "arguments"
+                    action[key] = cleaned_args
             kept_actions.append(action)
         else:
             res.removed_actions += 1
     if res.removed_actions:
         res.notes.append("action outside the allowed list removed")
     out["actions"] = kept_actions
+
+    for label, key in (("image", "removed_images"), ("html tag", "removed_html"), ("reference", "removed_refs")):
+        if getattr(res, key):
+            res.notes.append(f"{label} removed from a text field")
 
     res.text = json.dumps(out, ensure_ascii=False)
     return res
@@ -246,7 +353,7 @@ def allowed_hosts_for(doc: dict) -> set[str]:
     ref = str(doc.get("source_ref") or "")
     m = URL_RE.match(ref)
     if m:
-        hosts.add(m.group(0).split("//", 1)[-1].split("/", 1)[0].lower())
+        hosts.add(_url_host(m.group(0)))
     if doc.get("source") == "ESCO":
         hosts.update({"ec.europa.eu", "data.europa.eu"})
     return hosts
