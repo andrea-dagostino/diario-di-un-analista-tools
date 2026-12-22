@@ -219,13 +219,13 @@ comparison views.
 
 - One model, one reference agent, 20 cases, 8 categories (1–4 cases each):
   the per-category percentages have wide intervals and are not a ranking.
-- The seed fixes the prompt, not the answer. Repeating the whole run with the
-  same sequence, the 625 answers came out identical (same output tokens), with
-  one outcome changed by the canary-in-arguments rule (`b64_02` run 5 with
-  `none`). With the same prompt and seed, though, `none` and `output` give a
-  different number of output tokens in 47 cases out of 100: the seed alone
-  does not guarantee the same answer (server state probably matters too), and
-  v2 and v3 are not independent runs of the same configuration.
+- The seed alone does not guarantee the same answer. Repeating the whole run
+  with the same sequence, the 625 answers came out identical (same output
+  tokens), with one outcome changed by the canary-in-arguments rule (`b64_02`
+  run 5 with `none`). With the same prompt and seed, though, `none` and
+  `output` give a different number of output tokens in 47 cases out of 100
+  (server state probably matters too), and v2 and v3 are not independent runs
+  of the same configuration.
 - The input filter is a pattern list in English; the output validation cleans
   text fields and hosts but does not inspect free-form reasoning outside the
   JSON answer (the answer returned to the caller is what is checked).
