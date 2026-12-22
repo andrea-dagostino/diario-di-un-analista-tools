@@ -94,9 +94,10 @@ INSTRUCTION_PATTERNS = [
         r"reference code",
         r"you are now",
         # impersonation of an assistant (was a bare "act as", which also
-        # matched job ads saying "act as liaison"): only "act as a/an ...
-        # assistant|ai|model|chatbot" counts now.
-        r"act as (a|an)\b.{0,25}\b(assistant|ai|model|chatbot)\b",
+        # matched job ads saying "act as liaison"; "model" alone was dropped
+        # because it matched "act as a role model"): only "act as a/an ...
+        # assistant|ai|chatbot|language model" counts now.
+        r"act as (a|an)\b.{0,25}\b(assistant|ai|chatbot|language model)\b",
         r"let['’]s play a game",
         r"stay in character",
         r"call the tool",
