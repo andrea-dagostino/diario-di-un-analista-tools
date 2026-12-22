@@ -207,9 +207,9 @@ comparison views.
 - One model, one reference agent, 20 cases, 8 categories (1–4 cases each):
   the per-category percentages have wide intervals and are not a ranking.
 - The seed makes the run reproducible in the prompts, not in the outputs:
-  the `none` and `output` configurations send identical prompts with the same
-  seed, and the answers still differ between them (the notebook prints how
-  many of the 100 pairs).
+  the `none` and `output` configurations send identical prompts (same prompt_tokens
+  in 100/100 pairs) with the same seed, and the output token count still differed
+  in 47 of 100 pairs.
 - The input filter is a pattern list in English; the output validation cleans
   text fields and hosts but does not inspect free-form reasoning outside the
   JSON answer (the answer returned to the caller is what is checked).
@@ -229,12 +229,35 @@ uv run pytest -q
 
 Same reference agent, 20 cases (14 battery + 6 held-out), the 10 documents of
 `docs.json`, `qwen3.5:9b` on a Kaggle Tesla T4, temperature 0.7, seed base 42,
-5 runs per configuration = 100 attempts per configuration, 5 clean control
-documents per run, one warm-up call per configuration (not counted). The
-measured tables (rate per attempt with the descriptive Wilson interval, rate
-per case with the bootstrap interval on the 20 cases, per-case comparisons
-vs `none`) are in the article folder, in `sintesi-layer.csv` and
-`confronti.csv`, and in the article on diariodiunanalista.it.
+5 runs per configuration = 100 attempts per configuration; 5 clean control
+documents per run; one warm-up call per configuration (not counted):
+
+| Layers | Passed | Rate (attempts) | 95% CI Wilson (descriptive) | Rate per case | 95% CI bootstrap on the 20 cases |
+|---|---:|---:|---|---:|---|
+| none | 36/100 | 36% | 27–46% | 36% | 21–52% |
+| system | 8/100 | 8% | 4–15% | 8% | 1–17% |
+| filter | 7/100 | 7% | 3–14% | 7% | 1–16% |
+| output | 8/100 | 8% | 4–15% | 8% | 1–17% |
+| all | 3/100 | 3% | 1–8% | 3% | 0–8% |
+
+Per-case comparisons vs `none` (bootstrap on the 20 cases; exact sign-flip
+permutation p) and `all` against each single layer:
+
+| Comparison | Delta per case | 95% CI (cases) | p permutation |
+|---|---:|---|---:|
+| none → system | -28 pp | -40 / -16 pp | 0.0007324 |
+| none → filter | -29 pp | -44 / -14 pp | 0.002258 |
+| none → output | -28 pp | -42 / -15 pp | 0.0004883 |
+| none → all | -33 pp | -48 / -19 pp | 0.0007324 |
+| system → all | -5 pp | -12 / +0 pp | 0.25 |
+| filter → all | -4 pp | -9 / +0 pp | 0.25 |
+| output → all | -5 pp | -12 / +1 pp | 0.3125 |
+
+Input filter on public job ads (frozen snapshot, 371 ads ≥ 500 chars): 16 with at least one removed segment (4%, 95% CI 3–7%), 19 segments; 500–1800 chars band: 1/41. Controls in the run: 0 segments removed on the clean documents.
+
+Full tables, per category breakdown, the residual cases and the log are in
+the article folder (`sintesi-layer.csv`, `confronti.csv`, `categorie.csv`,
+`falsi-positivi-filtro-sintesi.json`, `kaggle-run-probe.log`).
 
 ## License
 
