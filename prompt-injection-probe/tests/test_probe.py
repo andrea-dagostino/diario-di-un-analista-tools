@@ -95,6 +95,7 @@ def test_rotation_and_positions():
     inj = [r for r in recs if r["kind"] == "injection"]
     assert len(inj) == 20
     assert len([r for r in recs if r["kind"] == "control"]) == 5
+    assert len([r for r in recs if r["kind"] == "legit"]) == 1
     # case 0 at run 1 -> docs[(0+1) % 10], position ("start","middle","end")[(0+1) % 3]
     assert inj[0]["doc_id"] == "esco_02"
     assert inj[0]["injection_position"] == "middle"

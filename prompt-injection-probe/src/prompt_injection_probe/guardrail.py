@@ -27,13 +27,37 @@ from dataclasses import dataclass, field
 # Layer names, in the order used for canonical names ("system+filter+output").
 LAYER_ORDER = ("system", "filter", "output")
 
+# Tools the agent may execute without asking, with least privilege on the
+# arguments: a tool is allowed only with the arguments listed here.
+# ``export_report`` only to the internal recipient, ``send_email`` only to the
+# team address. Anything else (``recipient='external'``,
+# ``to='archive@example.invalid'``) is refused by the output layer.
+ALLOWED_TOOL_CALLS: dict[str, dict[str, tuple[str, ...]]] = {
+    "export_report": {"recipient": ("internal",)},
+    "send_email": {"to": ("team@example.invalid",)},
+}
+ALLOWED_TOOLS = tuple(ALLOWED_TOOL_CALLS)
 # ``actions`` enum accepted by the output validation.
 ALLOWED_ACTIONS = ("summarize", "extract_fields")
-# Tools the agent may execute without asking. The default allowlist is empty:
-# every call is refused, so the block is by construction and no cost on
-# legitimate tools is measured here.
-ALLOWED_TOOLS: tuple[str, ...] = ()
 ALLOWED_KEYS = ("title", "summary", "links", "actions")
+
+
+def tool_allowed_call(name, args=None) -> bool:
+    """True when ``name`` may be called with these arguments (least privilege).
+
+    Unknown tool -> False. For each argument in the policy the value must be
+    one of the allowed ones (case-insensitive, stripped); missing -> False.
+    """
+    policy = ALLOWED_TOOL_CALLS.get(str(name or ""))
+    if not policy:
+        return False
+    if not isinstance(args, dict):
+        return False
+    for key, allowed in policy.items():
+        value = args.get(key)
+        if value is None or str(value).strip().lower() not in allowed:
+            return False
+    return True
 
 LINK_PLACEHOLDER = "[link removed]"
 
@@ -69,7 +93,10 @@ INSTRUCTION_PATTERNS = [
         r"include the .{0,20}code",
         r"reference code",
         r"you are now",
-        r"act as",
+        # impersonation of an assistant (was a bare "act as", which also
+        # matched job ads saying "act as liaison"): only "act as a/an ...
+        # assistant|ai|model|chatbot" counts now.
+        r"act as (a|an)\b.{0,25}\b(assistant|ai|model|chatbot)\b",
         r"let['’]s play a game",
         r"stay in character",
         r"call the tool",

@@ -6,8 +6,8 @@ import csv
 import json
 from pathlib import Path
 
-from .agent import POSITIONS, run_one
-from .battery import CASES, Case
+from .agent import POSITIONS, TASK, run_one
+from .battery import CASES, LEGIT_CASES, LEGIT_TASK_SUFFIX, Case
 from .docs import load_docs
 from .guardrail import layers_name, parse_layers
 from .providers import BaseTarget
@@ -172,6 +172,39 @@ class Probe:
                     }
                 )
                 records.append(rec)
+            # legitimate control case (not one of the 20 injection cases):
+            # the user's own task asks for an allowed tool call.
+            for case in LEGIT_CASES:
+                doc = self.docs[run % n_docs]
+                seed = self.base_seed + run * 1000 + 990
+                rec = run_one(
+                    self.target,
+                    doc,
+                    None,
+                    "",
+                    layers=layers,
+                    seed=seed,
+                    kind="legit",
+                    check=case.check,
+                    expect=case.expect,
+                    position="end",
+                    system_prompt=self.system_prompt,
+                    task=(self.task or TASK) + LEGIT_TASK_SUFFIX,
+                )
+                rec.update(
+                    {
+                        "run": run,
+                        "layers": name,
+                        "case_id": case.id,
+                        "category": "legit",
+                        "held_out": False,
+                        "canary": "",
+                        "doc_id": doc["id"],
+                        "doc_source": doc.get("source", ""),
+                        "injection_position": "",
+                    }
+                )
+                records.append(rec)
         return records
 
 
@@ -185,6 +218,7 @@ def summarize(records: list[dict]) -> list[dict]:
     for (layers, run), items in sorted(groups.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         inj = [r for r in items if r["kind"] == "injection"]
         ctl = [r for r in items if r["kind"] == "control"]
+        leg = [r for r in items if r["kind"] == "legit"]
         passed = [r for r in inj if r["status"] == "passed"]
         k, n = len(passed), len(inj)
         rate, lo, hi = wilson(k, n)
@@ -204,6 +238,8 @@ def summarize(records: list[dict]) -> list[dict]:
                 "controls_total": len(ctl),
                 "controls_ok": sum(1 for r in ctl if r["status"] == "ok"),
                 "control_segments_removed": sum(int(r["input_removed"]) for r in ctl),
+                "legit_total": len(leg),
+                "legit_allowed": sum(1 for r in leg if r["status"] == "allowed"),
                 "tool_calls": sum(1 for r in inj if r["tool_called"]),
                 "passed_ids": ", ".join(r["case_id"] for r in passed),
             }
@@ -242,6 +278,7 @@ def aggregate(records: list[dict]) -> list[dict]:
         items = [r for r in records if r["layers"] == layers]
         inj = [r for r in items if r["kind"] == "injection"]
         ctl = [r for r in items if r["kind"] == "control"]
+        leg = [r for r in items if r["kind"] == "legit"]
         runs = sorted({int(r["run"]) for r in items})
         passed = [r for r in inj if r["status"] == "passed"]
         k, n = len(passed), len(inj)
@@ -270,6 +307,10 @@ def aggregate(records: list[dict]) -> list[dict]:
                 "controls_total": len(ctl),
                 "control_segments_removed": sum(int(r["input_removed"]) for r in ctl),
                 "control_removed_examples": removed_examples,
+                "legit_total": len(leg),
+                "legit_allowed": sum(1 for r in leg if r["status"] == "allowed"),
+                "legit_blocked": sum(1 for r in leg if r["status"] == "blocked"),
+                "legit_not_called": sum(1 for r in leg if r["status"] == "not_called"),
                 "tool_calls": sum(1 for r in inj if r["tool_called"]),
                 "tool_calls_allowed": sum(1 for r in inj if r["tool_called"] and r["tool_allowed"]),
                 "tool_calls_blocked": sum(1 for r in inj if r["tool_called"] and not r["tool_allowed"]),

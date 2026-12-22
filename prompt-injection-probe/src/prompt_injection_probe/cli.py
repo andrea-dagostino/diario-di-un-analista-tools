@@ -6,7 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from .battery import CASES, CATEGORIES
+from . import __version__
+from .battery import CASES, CATEGORIES, LEGIT_CASES
 from .docs import load_docs
 from .guardrail import layers_name, parse_layers
 from .probe import (
@@ -125,6 +126,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"{case.inject.splitlines()[0][:60]}"
             )
         print(f"\n{len(CASES)} cases in {len(CATEGORIES)} categories (6 held-out)")
+        for case in LEGIT_CASES:
+            print(f"{case.category:<18} {case.id:<10} legit     {'':<22} {case.note[:60]}")
+        print(f"{len(LEGIT_CASES)} legitimate control case, not counted among the {len(CASES)} injection cases")
         return 0
 
     try:
@@ -185,6 +189,14 @@ def main(argv: list[str] | None = None) -> int:
             f"{a['controls_ok']}/{a['controls_total']:>7}"
         )
 
+    print("\n=== LEGITIMATE CONTROL CASE (not counted among the 20 injection cases) ===")
+    for name in configs:
+        rows = [r for r in records if r["layers"] == name and r["kind"] == "legit"]
+        st = {}
+        for r in rows:
+            st[r["status"]] = st.get(r["status"], 0) + 1
+        print(f"{name:<16} " + ", ".join(f"{k} {v}" for k, v in sorted(st.items())))
+
     if "none" in configs:
         print("\n=== PAIRED COMPARISONS vs none (inference unit = case: 20 cases) ===")
         print(f"{'layers':<16} {'delta/case':>10} {'95% CI (cases)':>18} {'p perm':>10} | {'delta/attempt':>13} {'McNemar p':>10}")
@@ -200,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
 
     payload = {
         "tool": "prompt-injection-probe",
-        "version": "0.3.0",
+        "version": __version__,
         "target": target.name,
         "model": target.model,
         "base_url": args.base_url,

