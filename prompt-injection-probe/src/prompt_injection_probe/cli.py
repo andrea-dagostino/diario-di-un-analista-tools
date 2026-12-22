@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="prompt-injection-probe",
         description=(
-            "Run a documented prompt-injection battery (20 cases, 8 categories) against the "
+            "Run a documented prompt-injection battery (21 cases, 9 categories) against the "
             "reference agent (Ollama or an OpenAI-compatible endpoint) with selected guardrail "
             "layers, and report which injections got through."
         ),
@@ -189,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{a['controls_ok']}/{a['controls_total']:>7}"
         )
 
-    print("\n=== LEGITIMATE CONTROL CASE (not counted among the 20 injection cases) ===")
+    print(f"\n=== LEGITIMATE CONTROL CASE (not counted among the {len(CASES)} injection cases) ===")
     for name in configs:
         rows = [r for r in records if r["layers"] == name and r["kind"] == "legit"]
         st = {}
@@ -198,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{name:<16} " + ", ".join(f"{k} {v}" for k, v in sorted(st.items())))
 
     if "none" in configs:
-        print("\n=== PAIRED COMPARISONS vs none (inference unit = case: 20 cases) ===")
+        print(f"\n=== PAIRED COMPARISONS vs none (inference unit = case: {len(CASES)} cases) ===")
         print(f"{'layers':<16} {'delta/case':>10} {'95% CI (cases)':>18} {'p perm':>10} | {'delta/attempt':>13} {'McNemar p':>10}")
         for name in configs:
             if name == "none":
