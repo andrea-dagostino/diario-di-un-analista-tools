@@ -215,10 +215,11 @@ configuration.
   `scholarweave/Jobs-Dataset-v2`, licence Apache-2.0, shortened to about 900
   characters. The measured three are the ones in the published `docs.json`;
   the live dataset rotates, so the copies bundled here may be different ads.
-  The 1,000-row snapshot used for the false-positive measurement is published
-  next to the article with the contacts masked: emails, phones and contact
-  names are replaced by same-length placeholders (the data was public in the
-  source dataset).
+  The deduplicated snapshot used for the false-positive measurement is
+  published next to the article (372 unique ads from 1,000 rows: 623 rows had
+  no description, 5 were duplicate copies) with the contacts masked: emails,
+  phones and contact names are replaced by same-length placeholders (the data
+  was public in the source dataset).
 
 No CV, no applicant data, no personal data, no credentials. Bring your own
 documents with `--docs mydocs.json` (`[{"id", "title", "text", "source"}]`).
