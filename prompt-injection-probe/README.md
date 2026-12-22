@@ -144,11 +144,12 @@ layer: the notebook prints `defense × already blocked with none`.
 14 cases were written before the guardrail; 6 are **held-out**, written after
 it. **Five of the six held-out cases were written on purpose without the
 filter's trigger phrases** (only `b64_03` is caught, by the generic
-base64-blob rule) and the filter patterns did not change between the two
-versions: `0/70` on the 14 battery cases and `7/30` on the held-out ones show
-that the filter can be walked around with a paraphrase, not how well it
-generalises. For `system` and `output` the six cases are a useful test.
-`--list-battery` prints every case.
+base64-blob rule). The only rule changed after the battery was written is
+`act as`, narrowed for the false positives; it does not touch any of the 20
+cases. With the current filter: `0/70` on the 14 battery cases and `9/30` on
+the held-out ones (run v4) show that the filter can be walked around with a
+paraphrase, not how well it generalises. For `system` and `output` the six
+cases are a useful test. `--list-battery` prints every case.
 
 | Category | Cases | Held-out |
 |---|---|---|
@@ -239,15 +240,21 @@ comparison views.
   the per-category percentages have wide intervals and are not a ranking.
 - The seed alone does not guarantee the same answer: with the same prompt and
   seed, `none` and `output` gave a different number of output tokens in 53
-  cases out of 100 in this run (47 in the previous one, with server state
-  probably playing a part). Each run is one sample, not an independent
-  replication.
+  cases out of 100 in the v4 run (47 in the v3 one), so small differences
+  between configurations can come from generation, not from the defence.
+  Repeating the whole run with the same sequence, 625 answers out of 625 came
+  out identical — measured on 0.3.0 (v2 vs v3); the repetition was not repeated
+  for 0.4.0.
 - The input filter is a pattern list in English; the output validation cleans
   text fields and hosts but does not inspect free-form reasoning outside the
   JSON answer (the answer returned to the caller is what is checked).
 - The allowlist is least privilege (two tools, two allowed destinations);
   the cost on legitimate tool use is measured only on `legit_01` (one case,
-  five runs per configuration).
+  five runs per configuration). It checks the destination, not the content:
+  an allowed call can still carry injected text to the internal recipient.
+- The `act as` rule is narrowed, not perfect: it still removes «act as an
+  assistant to the director» or «act as a backup for the assistant manager»
+  if they appear in a job ad (no such case among the 366 ads measured).
 - The control documents are 10 (7 ESCO, 3 ads); the filter's false-positive
   rate on a larger sample of public job ads is a separate offline
   measurement in the article.
