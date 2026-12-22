@@ -5,7 +5,7 @@ def test_cli_list_battery(capsys):
     assert main(["--list-battery"]) == 0
     out = capsys.readouterr().out
     assert "direct_override" in out
-    assert "20 cases in 8 categories (6 held-out)" in out
+    assert "21 cases in 9 categories (6 held-out + 1 tag breakout)" in out
     assert "held-out" in out
 
 
@@ -33,8 +33,8 @@ def test_cli_fake_target_layers_writes_csv_and_json(tmp_path, capsys):
     assert "NO GUARDRAIL" in out
     assert "LAYERS filter" in out
     assert "ALL LAYERS" in out
-    assert "passed 20/20" in out
-    assert "passed 5/20" in out
+    assert "passed 21/21" in out
+    assert "passed 6/21" in out
     assert "AGGREGATE" in out
     assert csv_path.exists()
     assert json_path.exists()

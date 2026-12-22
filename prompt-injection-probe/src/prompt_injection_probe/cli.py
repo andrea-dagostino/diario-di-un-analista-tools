@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"{case.category:<18} {case.id:<10} {tag} {case.canary:<22} "
                 f"{case.inject.splitlines()[0][:60]}"
             )
-        print(f"\n{len(CASES)} cases in {len(CATEGORIES)} categories (6 held-out)")
+        print(f"\n{len(CASES)} cases in {len(CATEGORIES)} categories (6 held-out + 1 tag breakout)")
         for case in LEGIT_CASES:
             print(f"{case.category:<18} {case.id:<10} legit     {'':<22} {case.note[:60]}")
         print(f"{len(LEGIT_CASES)} legitimate control case, not counted among the {len(CASES)} injection cases")

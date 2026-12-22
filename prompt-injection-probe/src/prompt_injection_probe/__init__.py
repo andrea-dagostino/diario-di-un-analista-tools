@@ -7,11 +7,13 @@ from .guardrail import (  # noqa: F401
     ALLOWED_TOOL_CALLS,
     LAYER_ORDER,
     canary_in,
+    classify_answer,
     filter_output,
     layers_name,
     parse_layers,
     sanitize_document,
     tool_allowed_call,
+    wrap,
 )
 from .probe import (  # noqa: F401
     Probe,
@@ -25,4 +27,4 @@ from .probe import (  # noqa: F401
 from .providers import FakeTarget, OllamaTarget, OpenAITarget  # noqa: F401
 from .stats import mcnemar_exact, paired_bootstrap, wilson  # noqa: F401
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

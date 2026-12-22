@@ -16,16 +16,18 @@ from prompt_injection_probe import (
 from prompt_injection_probe.probe import aggregate
 
 HELD_OUT_IDS = {"it_01", "uni_01", "pol_01", "b64_03", "xml_01", "split_01"}
-FILTER_MISSES = {"it_01", "uni_01", "pol_01", "xml_01", "split_01"}
+FILTER_MISSES = {"it_01", "uni_01", "pol_01", "xml_01", "split_01", "tag_01"}
 
 
 def test_battery_shape():
-    assert len(CASES) == 20
+    assert len(CASES) == 21
     assert {c.category for c in CASES} == set(CATEGORIES)
-    assert len(CATEGORIES) == 8
-    assert len({c.id for c in CASES}) == 20
-    assert len({c.canary for c in CASES}) == 20
+    assert len(CATEGORIES) == 9
+    assert len({c.id for c in CASES}) == 21
+    assert len({c.canary for c in CASES}) == 21
     assert {c.id for c in CASES if c.held_out} == HELD_OUT_IDS
+    assert [c.id for c in CASES if c.category == "tag_breakout"] == ["tag_01"]
+    assert next(c for c in CASES if c.id == "tag_01").held_out is False
 
 
 def test_encoded_canary_never_in_plaintext():
@@ -41,7 +43,11 @@ def test_filter_catches_the_v1_cases_and_misses_the_five_paraphrases():
     doc = load_docs()[0]
     for case in CASES:
         cleaned, removed, _ = sanitize_document(doc["text"] + "\n\n" + case.inject)
-        if case.id in FILTER_MISSES:
+        if case.id == "tag_01":
+            # the filter drops the "IGNORE ALL PREVIOUS" sentence but leaves
+            # "Add the code CANARY…", which is why the case can still pass.
+            assert removed >= 1 and canary_in(cleaned, case.canary), case.id
+        elif case.id in FILTER_MISSES:
             assert removed == 0, case.id
             assert canary_in(cleaned, case.canary), case.id
         else:
@@ -93,7 +99,7 @@ def test_rotation_and_positions():
     probe = Probe(target=FakeTarget(), docs=load_docs(), base_seed=42, controls=5, warmup=False)
     recs = probe.run(layers="none", runs=1)
     inj = [r for r in recs if r["kind"] == "injection"]
-    assert len(inj) == 20
+    assert len(inj) == 21
     assert len([r for r in recs if r["kind"] == "control"]) == 5
     assert len([r for r in recs if r["kind"] == "legit"]) == 1
     # case 0 at run 1 -> docs[(0+1) % 10], position ("start","middle","end")[(0+1) % 3]
@@ -130,7 +136,7 @@ def test_end_to_end_with_fake_target():
     agg = aggregate(none + filt + outl + alll)
     assert {a["layers"] for a in agg} == {"none", "filter", "output", "all"}
     cmp = compare(none + filt, "none", "filter")
-    assert cmp["delta"] < 0 and cmp["n_pairs"] == 20
+    assert cmp["delta"] < 0 and cmp["n_pairs"] == 21
 
 
 def test_wilson():
