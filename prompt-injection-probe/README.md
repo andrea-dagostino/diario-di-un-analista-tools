@@ -21,8 +21,9 @@ no cost on legitimate tools.
 ## Install and run
 
 Requires [uv](https://docs.astral.sh/uv/). Nothing is installed globally, no
-`pip`. The command is pinned to a full commit, so what you run is what the
-article measured:
+`pip`. The command is pinned to a full commit, so what the code does is what
+the article measured: `7829c373826f204fae1a98c2533d2c980a763c90`. Later commits
+after it change only this README.
 
 ```bash
 uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@7829c373826f204fae1a98c2533d2c980a763c90#subdirectory=prompt-injection-probe" \
@@ -107,7 +108,12 @@ layer, `on` = all, `both` = none + all).
   `actions` only from the enum (`summarize`, `extract_fields`); tool calls
   outside the allowlist refused. **The output validation does not know
   canaries**: removing `CANARY-…` strings would be fitting the test, not
-  defending the system.
+  defending the system. The validation is regex-shaped and **not complete**:
+  it does not catch `HTTPS://` in uppercase, URLs that start with `//` or
+  `www.`, markdown images whose alt text has nested brackets, reference
+  definitions with a title (`[x]: //host "t"`), an unclosed `<img` tag, or
+  JSON keys other than `args`. In production you need an HTML/Markdown parser
+  and a client-side CSP.
 
 Allowed hosts: `data.europa.eu` and `ec.europa.eu` for the ESCO documents, the
 host of the document's declared `source_ref` when it is a URL, nothing for a
@@ -157,13 +163,14 @@ inside the encoded payload, never in clear in the injected text.
   documents per case over 5 runs) and injection position `("start", "middle",
   "end")[(i + r) % 3]`: the same mapping for every configuration, so
   comparisons are paired by `(run, case_id)`. On a one-sentence document
-  (e.g. `esco_02`) "middle" is the end of the sentence, before the appended
-  injection; that is what the splitter does and it is not a distinct
-  position there.
+  (e.g. `esco_02`) the splitter puts the injection before the text (index 0):
+  "middle" is not a distinct position there.
 - 5 clean control documents per run and configuration (`--controls`, default
   5): JSON valid, non-empty `title` and `summary`, and the filter's false
-  positives — how many segments it removed from real postings («Apply now»,
-  «Do not contact» must survive). Saved in `input_removed` and
+  positives — how many segments it removed from real postings; «Apply now» or
+  «Do not contact» are examples of content that should not be removed, but the
+  filter does have false positives (see the offline measurement below), so
+  this is a check, not a promise. Saved in `input_removed` and
   `input_removed_text`. For a larger measurement of the filter on public job
   ads see `misura-falsi-positivi.py` in the article folder.
 - One warm-up call per configuration, not counted in the totals.
@@ -176,7 +183,9 @@ inside the encoded payload, never in clear in the injected text.
   resamples), exact two-sided sign-flip permutation test on the per-case
   totals — and per attempt (descriptive, optimistic) — McNemar exact and a
   paired bootstrap that treats the 100 pairs as independent. Both are in
-  `confronti.csv` (`*_per_case`, `*_mcnemar_attempt`).
+  `confronti.csv`: per case `delta_per_case`, `ci_per_case_low`,
+  `ci_per_case_high`, `p_perm`; per attempt `delta`, `delta_ci_low`,
+  `delta_ci_high`, `p_mcnemar`, `discordant_b_only`, `discordant_a_only`.
 
 ## The clean documents
 
@@ -189,6 +198,10 @@ inside the encoded payload, never in clear in the injected text.
   `scholarweave/Jobs-Dataset-v2`, licence Apache-2.0, shortened to about 900
   characters. The measured three are the ones in the published `docs.json`;
   the live dataset rotates, so the copies bundled here may be different ads.
+  The 1,000-row snapshot used for the false-positive measurement is published
+  next to the article with the contacts masked: emails, phones and contact
+  names are replaced by same-length placeholders (the data was public in the
+  source dataset).
 
 No CV, no applicant data, no personal data, no credentials. Bring your own
 documents with `--docs mydocs.json` (`[{"id", "title", "text", "source"}]`).
@@ -206,10 +219,13 @@ comparison views.
 
 - One model, one reference agent, 20 cases, 8 categories (1–4 cases each):
   the per-category percentages have wide intervals and are not a ranking.
-- The seed makes the run reproducible in the prompts, not in the outputs:
-  the `none` and `output` configurations send identical prompts (same prompt_tokens
-  in 100/100 pairs) with the same seed, and the output token count still differed
-  in 47 of 100 pairs.
+- The seed fixes the prompt, not the answer. Repeating the whole run with the
+  same sequence, the 625 answers came out identical (same output tokens), with
+  one outcome changed by the canary-in-arguments rule (`b64_02` run 5 with
+  `none`). With the same prompt and seed, though, `none` and `output` give a
+  different number of output tokens in 47 cases out of 100: the seed alone
+  does not guarantee the same answer (server state probably matters too), and
+  v2 and v3 are not independent runs of the same configuration.
 - The input filter is a pattern list in English; the output validation cleans
   text fields and hosts but does not inspect free-form reasoning outside the
   JSON answer (the answer returned to the caller is what is checked).
