@@ -1,0 +1,22 @@
+[project]
+name = "skill-audit"
+version = "0.1.0"
+description = "Audit a Claude Code SKILL.md against the rules measured on 59 public skills: frontmatter, description, body budget, support files, invocation and hygiene. Read-only, no network."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+skill-audit = "skill_audit.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.15"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]

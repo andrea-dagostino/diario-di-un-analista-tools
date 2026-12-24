@@ -10,12 +10,20 @@ Each tool lives in its own folder, with its own README, dependencies and tests. 
 |---|---|---|
 | [private-synthetic-data](private-synthetic-data/) | MCP server that generates labeled synthetic text from private seed examples with a local Ollama model. The seeds never leave the machine: the agent only receives aggregate counts. | Generazione di dati sintetici con Ollama (diariodiunanalista.it) |
 | [prompt-injection-probe](prompt-injection-probe/) | CLI that runs a documented prompt-injection battery (20 cases, 8 categories, 6 held-out) against the reference agent on Ollama or an OpenAI-compatible endpoint, with the guardrail layers measured one by one and all together. | Prompt injection negli agenti: esempi, tecniche e difese (diariodiunanalista.it) |
+| [skill-audit](skill-audit/) | Read-only audit of a Claude Code `SKILL.md` against the rules measured on 59 public skills: frontmatter, description, body budget, support files, invocation, hygiene. | Claude Code skills: come scrivere SKILL.md efficienti (diariodiunanalista.it) |
 
 ## Quick start: private-synthetic-data
 
 ```bash
 ollama pull qwen3.5:9b
 uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#subdirectory=private-synthetic-data" private-synthetic-data
+```
+
+## Quick start: skill-audit
+
+```bash
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#subdirectory=skill-audit" \
+  skill-audit check path/to/my-skill
 ```
 
 ## Quick start: prompt-injection-probe
