@@ -244,6 +244,13 @@ def test_description_without_when_passes_when_user_invoked():
     assert result.status == PASS
 
 
+def test_description_without_when_warns_when_disable_flag_is_false():
+    text = "---\nname: demo\ndescription: Compact the current conversation into a handoff document.\ndisable-model-invocation: false\n---\n\n# Corpo\n"
+    result = check_description(parse_skill_text(text))
+    assert result.status == WARN
+    assert "clausola" in result.messages[0]
+
+
 def test_support_absolute_path_fails():
     text = "---\nname: demo\ndescription: Use when x\n---\n\n# Titolo\n\n1. Leggi `/etc/skills/format.md`.\n"
     source = make_source(text, listing=["SKILL.md"])

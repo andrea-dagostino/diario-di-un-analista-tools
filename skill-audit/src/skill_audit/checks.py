@@ -23,7 +23,7 @@ from .parse import ParsedSkill
 
 DESCRIPTION_SOFT_LIMIT = 150  # median measured on mattpocock/skills (125 chars)
 DESCRIPTION_SPEC_LIMIT = 1024
-BODY_WARN_LINES = 150  # median measured on mattpocock/skills is 76
+BODY_WARN_LINES = 150  # body_lines median measured on mattpocock/skills is 69 (file lines: 76)
 BODY_FAIL_LINES = 500  # documented ceiling
 BODY_IMPERATIVE_CHECK_LINES = 80  # only long bodies get the imperative warning
 SUPPORT_PREFIXES = ("references/", "reference/", "scripts/", "assets/", "templates/", "examples/")
@@ -177,7 +177,7 @@ def check_description(parsed: ParsedSkill) -> CheckResult:
             Finding("description", WARN, f"description di {length} caratteri: oltre i ~{DESCRIPTION_SOFT_LIMIT} consigliati")
         )
     position = _when_position(description)
-    user_invoked = "disable-model-invocation" in fm
+    user_invoked = bool(fm.get("disable-model-invocation"))
     if position is None:
         if not user_invoked:
             findings.append(Finding("description", WARN, "nessuna clausola che dica quando usarla (use when / quando / trigger fra virgolette)"))
