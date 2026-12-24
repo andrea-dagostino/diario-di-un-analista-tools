@@ -18,10 +18,10 @@ uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#
   skill-audit check path/to/my-skill
 ```
 
-Pin the commit in real use (see the README of the repository for the current SHA):
+Pin the commit in real use:
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@<sha>#subdirectory=skill-audit" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@cdb80c9179993aa809ef1ec9d0c0d94b05f70d40#subdirectory=skill-audit" \
   skill-audit check path/to/my-skill
 ```
 

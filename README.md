@@ -22,7 +22,7 @@ uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#
 ## Quick start: skill-audit
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#subdirectory=skill-audit" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@cdb80c9179993aa809ef1ec9d0c0d94b05f70d40#subdirectory=skill-audit" \
   skill-audit check path/to/my-skill
 ```
 
