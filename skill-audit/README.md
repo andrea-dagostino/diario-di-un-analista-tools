@@ -13,17 +13,17 @@ reads the files of one folder and prints a report.
 
 ## Run
 
+Pinned to the commit that ships this README:
+
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools#subdirectory=skill-audit" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@b5149a7e5cb62fe526bdc7fe5924a6747437b33d#subdirectory=skill-audit" \
   skill-audit check path/to/my-skill
 ```
 
-Pin the commit in real use:
-
-```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@cdb80c9179993aa809ef1ec9d0c0d94b05f70d40#subdirectory=skill-audit" \
-  skill-audit check path/to/my-skill
-```
+The commit above is the SHA of the code release; the README pin is updated in a
+follow-up commit, so use the SHA from the repository README if you want the very
+last one. Never quote an unpinned `git+https://…` URL as the install command: a
+branch can move under you.
 
 `<path>` is a skill folder (containing `SKILL.md`) or the `SKILL.md` file itself.
 Always `uv`, never `pip`.
@@ -113,13 +113,13 @@ The order of `checks` is always the same: `frontmatter`, `name`, `description`,
 |---|---|---|
 | 1 | `frontmatter` | FAIL: file not opening with `---` on line 1, unclosed frontmatter, YAML that does not parse, `name` or `description` missing |
 | 2 | `name` | FAIL: missing, not lowercase-with-hyphens, over 64 characters. WARN: different from the folder name |
-| 3 | `description` | FAIL: missing, over 1024 characters (spec ceiling). WARN: over ~150 characters (median measured: 125), no "when" clause, clause after the first 100 characters. A skill with `disable-model-invocation` is invoked by name, so the "when" WARN is skipped |
-| 4 | `body` | FAIL: empty body, over 500 lines. WARN: over 150 lines (median measured: 76). Tokens are an estimate (characters / 4) |
+| 3 | `description` | FAIL: missing, over 1024 characters (spec ceiling). WARN: over ~150 characters (median measured: 125, from the mattpocock package: 18 of 20 anthropics skills are over it, so it is a house rule, not a norm of the 59), no "when" clause, clause after the first 100 characters. A skill with `disable-model-invocation: true` is invoked by name, so the "when" WARN is skipped |
+| 4 | `body` | FAIL: empty body, over 500 lines. WARN: over 150 lines (median of the body lines: 69 in mattpocock, 126 in anthropics; the file lines median is 76). Tokens are an estimate (characters / 4) |
 | 5 | `structure` | WARN: no heading, no list or numbered steps, fewer than 20% of list items starting with an imperative verb (only for bodies over 80 lines), a prose paragraph of 70 words or more |
 | 6 | `support` | FAIL: a link under `references/`, `reference/`, `scripts/`, `assets/`, `templates/` or `examples/` does not exist; absolute or Windows path. WARN: a local `.md` path that is not in the folder (it may be a file of the user's project, ignore it). Placeholder paths (`<slug>`, `{lang}`) are skipped |
 | 7 | `invocation` | WARN: the description names effectful actions (deploy, commit, push, publish, merge) without `disable-model-invocation`; the body uses `scripts/` without `allowed-tools` |
 | 8 | `hygiene` | FAIL: API key, token or private key pattern in `SKILL.md`. WARN: a sentence repeated verbatim from a `README.md` or `CLAUDE.md` in the same folder |
-| 9 | `examples` | WARN: no example and no expected-output block (weak metric: present in 2 of 39 mattpocock skills and 8 of 20 anthropics ones) |
+| 9 | `examples` | WARN: no example (a heading starting with Example / Esempio / Expected output, or the words "expected output") and no fenced block whose text contains "output" / "risultato". The fenced-block branch is lexical: a block that merely contains `print(output)` counts, so treat this check as a hint, not a verdict (present in 2 of 39 mattpocock skills and 8 of 20 anthropics ones) |
 
 Score: `100 - 10 × FAIL checks - 4 × WARN checks`, floored at 0. One status per
 check (the worst finding wins).
@@ -154,7 +154,7 @@ The thresholds are the measured shape of the 59 public skills, not opinions:
 ```bash
 cd skill-audit
 uv sync
-uv run pytest -q     # 51 tests: one per check, plus failing inputs and the CLI
+uv run pytest -q     # 52 tests: one per check, plus failing inputs and the CLI
 ```
 
 The suite covers every check, a skill empty / broken YAML / missing description,
