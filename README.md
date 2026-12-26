@@ -12,6 +12,22 @@ Each tool lives in its own folder, with its own README, dependencies and tests. 
 | [prompt-injection-probe](prompt-injection-probe/) | CLI that runs a documented prompt-injection battery (20 cases, 8 categories, 6 held-out) against the reference agent on Ollama or an OpenAI-compatible endpoint, with the guardrail layers measured one by one and all together. | Prompt injection negli agenti: esempi, tecniche e difese (diariodiunanalista.it) |
 | [skill-audit](skill-audit/) | Read-only audit of a Claude Code `SKILL.md` against the rules measured on 59 public skills: frontmatter, description, body budget, support files, invocation, hygiene. | Claude Code skills: come scrivere SKILL.md efficienti (diariodiunanalista.it) |
 
+## Skill: skill-authoring
+
+A Claude Code skill (not a CLI) for writing a `SKILL.md`: a description that routes, a short numbered body, the detail in `references/checklist.md`. It is the skill of arm C of the benchmark in the article, published as it is; license MIT, same author as the rest of the repository.
+
+| Folder | What it does | Install |
+|---|---|---|
+| [skills/skill-authoring](skills/skill-authoring/) | Skill for Claude Code on writing one `SKILL.md`: description with what and when, body under 150 lines, checklist in `references/`. | `npx skills add andrea-dagostino/diario-di-un-analista-tools -g -a claude-code` |
+
+## Quick start: skill-authoring
+
+```bash
+npx skills add "andrea-dagostino/diario-di-un-analista-tools@c2f8770a046955878f5defce2f9691de6ef14d36" -g -a claude-code -y
+```
+
+It installs `~/.claude/skills/skill-authoring/` (`SKILL.md` and `references/checklist.md`) and the skill answers to `/skill-authoring` in Claude Code. Drop the `@…` to install from `main`; the CLI accepts a full commit SHA in place of the branch. The same folder audited by `skill-audit`: 100/100.
+
 ## Quick start: private-synthetic-data
 
 ```bash
