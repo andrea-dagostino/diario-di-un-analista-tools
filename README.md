@@ -32,7 +32,7 @@ It installs into the project you run it from: `./.claude/skills/skill-authoring/
 ## Quick start: graphrag-cost
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@57088633bbe1841462899c074bcf87d38be1ee3c#subdirectory=graphrag-cost" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@71605fd2ccf51ce2326a89ccd4378aba84bf9ce6#subdirectory=graphrag-cost" \
   graphrag-cost --input-dir path/to/graphrag/input
 ```
 

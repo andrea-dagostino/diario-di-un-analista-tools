@@ -32,16 +32,15 @@ da riga di comando.
 
 ## Installazione e uso
 
-Pinnato al commit che contiene questo README:
+Pinnato al commit di rilascio (`71605fd`):
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@57088633bbe1841462899c074bcf87d38be1ee3c#subdirectory=graphrag-cost" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@71605fd2ccf51ce2326a89ccd4378aba84bf9ce6#subdirectory=graphrag-cost" \
   graphrag-cost --input-dir path/to/graphrag/input
 ```
 
-`<SHA>` è il commit del rilascio; il README del repository riporta quello più recente.
-Sempre `uv`, mai `pip`. Al primo avvio scarica il vocabolario `o200k_base` di tiktoken
-(serve la rete una volta sola).
+Il README del repository riporta il commit corrente. Sempre `uv`, mai `pip`. Al primo
+avvio scarica il vocabolario `o200k_base` di tiktoken (serve la rete una volta sola).
 
 `--input-dir` è la cartella che GraphRAG usa come `input/` (`*.txt` di default, cambia
 con `--pattern`). Nessun altro file serve.
