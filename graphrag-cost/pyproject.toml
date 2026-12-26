@@ -1,0 +1,22 @@
+[project]
+name = "graphrag-cost"
+version = "0.1.0"
+description = "Estimate tokens, TextUnits, LLM calls and USD cost of a Microsoft GraphRAG index before paying for it. Reads input/ and never runs the index."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "tiktoken>=0.8",
+]
+
+[project.scripts]
+graphrag-cost = "graphrag_cost.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.15"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
