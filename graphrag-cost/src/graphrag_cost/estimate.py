@@ -26,9 +26,9 @@ DEFAULT_REPORT_COMPLETION = 592
 DEFAULT_SUMMARIZE_PER_DOC = 3.9
 DEFAULT_SUMMARIZE_PROMPT = 903
 DEFAULT_SUMMARIZE_COMPLETION = 541
-# Embedding tokens measured = 4.0 x tokens of the TextUnits (entity descriptions, community
-# reports and text units are all embedded).
-DEFAULT_EMBEDDING_FACTOR = 4.0
+# Embedding tokens measured on the 372-ad run: 1,978,073 tokens / 289,351 tokens in the
+# TextUnits = 6.836 (entity descriptions, community reports and text units are all embedded).
+DEFAULT_EMBEDDING_FACTOR = 6.836
 # Heuristic for the community reports: 0.8-4.5 per document (the 372-ad run produced 1561
 # communities on 372 documents, 4.2 per document).
 DEFAULT_REPORTS_PER_DOC = (0.8, 4.5)

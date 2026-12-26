@@ -28,6 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--gleanings", type=int, default=1, help="max_gleanings di extract_graph (default: 1)")
     parser.add_argument("--summarize-per-doc", type=float, default=3.9,
                         help="chiamate summarize_descriptions per documento (default: 3.9, misurate)")
+    parser.add_argument("--embedding-factor", type=float, default=6.836,
+                        help="token di embedding per token nei TextUnit (default: 6.836, misurato)")
     parser.add_argument("--reports-low", type=int, default=None, help="numero minimo di community report")
     parser.add_argument("--reports-high", type=int, default=None, help="numero massimo di community report")
     parser.add_argument("--price-prompt-per-m", type=float, default=0.02, help="USD per 1M token in ingresso")
@@ -47,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     except FileNotFoundError as err:
         print(f"errore: {err}", file=sys.stderr)
         return 2
+    except UnicodeDecodeError as err:
+        print(f"errore: un documento non e' UTF-8 ({err.reason}); converti l'input in UTF-8", file=sys.stderr)
+        return 2
 
     config = EstimateConfig(
         chunk_size=args.chunk_size,
@@ -54,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         encoding=args.encoding,
         gleanings=args.gleanings,
         summarize_per_doc=args.summarize_per_doc,
+        embedding_factor=args.embedding_factor,
         reports_low=args.reports_low,
         reports_high=args.reports_high,
         price_prompt_per_m=args.price_prompt_per_m,
@@ -62,7 +68,11 @@ def main(argv: list[str] | None = None) -> int:
         seconds_per_call=args.seconds_per_call,
         concurrency=args.concurrency,
     )
-    result = estimate(documents, config)
+    try:
+        result = estimate(documents, config)
+    except ValueError as err:
+        print(f"errore: {err}", file=sys.stderr)
+        return 2
 
     if args.json:
         print(json.dumps(result, indent=2))
