@@ -19,15 +19,15 @@ A Claude Code skill (not a CLI) for writing a `SKILL.md`: a description that rou
 
 | Folder | What it does | Install |
 |---|---|---|
-| [skills/skill-authoring](skills/skill-authoring/) | Skill for Claude Code on writing one `SKILL.md`: description with what and when, body under 150 lines, checklist in `references/`. | `npx skills add andrea-dagostino/diario-di-un-analista-tools -a claude-code` |
+| [skills/skill-authoring](skills/skill-authoring/) | Skill for Claude Code on writing one `SKILL.md`: description with what and when, body under 150 lines, checklist in `references/`. | `npx skills add andrea-dagostino/diario-di-un-analista-tools -a claude-code -y` |
 
 ## Quick start: skill-authoring
 
 ```bash
-npx skills add "andrea-dagostino/diario-di-un-analista-tools@c2f8770a046955878f5defce2f9691de6ef14d36" -a claude-code
+npx skills add "andrea-dagostino/diario-di-un-analista-tools@c2f8770a046955878f5defce2f9691de6ef14d36" -a claude-code -y
 ```
 
-It installs into the project you run it from: `./.claude/skills/skill-authoring/` (`SKILL.md` and `references/checklist.md`) plus a `skills-lock.json`. Add `-g` to install for the user (`~/.claude/skills/`) instead, and `-y` to skip prompts if your CLI version ever asks one (no prompt in the tested version). The skill answers to `/skill-authoring` in Claude Code. Drop the `@…` to install from `main`; the CLI accepts a full commit SHA in place of the branch. The same folder audited by `skill-audit`: 100/100.
+It installs into the project you run it from: `./.claude/skills/skill-authoring/` (`SKILL.md` and `references/checklist.md`) plus a `skills-lock.json`. Without `-y` the CLI asks one question, `Installation scope` (Project or Global); `-y` takes Project. Add `-g` to install for the user (`~/.claude/skills/`) instead. The skill answers to `/skill-authoring` in Claude Code. Drop the `@…` to install from `main`; the CLI accepts a full commit SHA in place of the branch. The same folder audited by `skill-audit`: 100/100.
 
 ## Quick start: graphrag-cost
 
