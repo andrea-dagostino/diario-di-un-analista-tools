@@ -30,7 +30,7 @@ risultato. Prezzi e durata si cambiano da riga di comando.
 Pinnato al commit che contiene questo README:
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@<SHA>#subdirectory=graphrag-cost" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@b7b23dfd2d74864cbe7ba69f6f8187d909597bf8#subdirectory=graphrag-cost" \
   graphrag-cost --input-dir path/to/graphrag/input
 ```
 

@@ -11,6 +11,7 @@ Each tool lives in its own folder, with its own README, dependencies and tests. 
 | [private-synthetic-data](private-synthetic-data/) | MCP server that generates labeled synthetic text from private seed examples with a local Ollama model. The seeds never leave the machine: the agent only receives aggregate counts. | Generazione di dati sintetici con Ollama (diariodiunanalista.it) |
 | [prompt-injection-probe](prompt-injection-probe/) | CLI that runs a documented prompt-injection battery (20 cases, 8 categories, 6 held-out) against the reference agent on Ollama or an OpenAI-compatible endpoint, with the guardrail layers measured one by one and all together. | Prompt injection negli agenti: esempi, tecniche e difese (diariodiunanalista.it) |
 | [skill-audit](skill-audit/) | Read-only audit of a Claude Code `SKILL.md` against the rules measured on 59 public skills: frontmatter, description, body budget, support files, invocation, hygiene. | Claude Code skills: come scrivere SKILL.md efficienti (diariodiunanalista.it) |
+| [graphrag-cost](graphrag-cost/) | Estimate tokens, TextUnits, LLM calls and USD cost of a Microsoft GraphRAG index from the `input/` folder before paying for it. Reads files only: it never runs the index and needs no API key. | GraphRAG in Python (diariodiunanalista.it) |
 
 ## Skill: skill-authoring
 
@@ -27,6 +28,18 @@ npx skills add "andrea-dagostino/diario-di-un-analista-tools@c2f8770a046955878f5
 ```
 
 It installs into the project you run it from: `./.claude/skills/skill-authoring/` (`SKILL.md` and `references/checklist.md`) plus a `skills-lock.json`. Add `-g` to install for the user (`~/.claude/skills/`) instead, and `-y` to skip prompts if your CLI version ever asks one (no prompt in the tested version). The skill answers to `/skill-authoring` in Claude Code. Drop the `@…` to install from `main`; the CLI accepts a full commit SHA in place of the branch. The same folder audited by `skill-audit`: 100/100.
+
+## Quick start: graphrag-cost
+
+```bash
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@b7b23dfd2d74864cbe7ba69f6f8187d909597bf8#subdirectory=graphrag-cost" \
+  graphrag-cost --input-dir path/to/graphrag/input
+```
+
+It reads the text files in `input/`, counts tokens with the GraphRAG tokenizer (`o200k_base`),
+simulates the `1200/100` chunking and prints TextUnits, expected LLM calls and a USD cost
+interval. It never runs the index and needs no API key. Pass `--reports-low/--reports-high`
+with the number of community reports you actually expect.
 
 ## Quick start: private-synthetic-data
 
