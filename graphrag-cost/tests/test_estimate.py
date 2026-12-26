@@ -51,7 +51,7 @@ def test_reports_range_is_respected(tmp_path):
     res = estimate(docs, EstimateConfig(reports_low=10, reports_high=20))
     assert res["low"]["reports"] == 10
     assert res["high"]["reports"] == 20
-    assert res["high"]["llm_calls"] == res["extract_calls"] + 20 + 2
+    assert res["high"]["llm_calls"] == res["extract_calls"] + res["summarize_calls"] + 20 + 2
 
 
 def test_estimate_scales_linearly_in_reports(tmp_path):

@@ -26,6 +26,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--chunk-overlap", type=int, default=100)
     parser.add_argument("--encoding", default="o200k_base")
     parser.add_argument("--gleanings", type=int, default=1, help="max_gleanings di extract_graph (default: 1)")
+    parser.add_argument("--summarize-per-doc", type=float, default=3.9,
+                        help="chiamate summarize_descriptions per documento (default: 3.9, misurate)")
     parser.add_argument("--reports-low", type=int, default=None, help="numero minimo di community report")
     parser.add_argument("--reports-high", type=int, default=None, help="numero massimo di community report")
     parser.add_argument("--price-prompt-per-m", type=float, default=0.02, help="USD per 1M token in ingresso")
@@ -51,6 +53,7 @@ def main(argv: list[str] | None = None) -> int:
         chunk_overlap=args.chunk_overlap,
         encoding=args.encoding,
         gleanings=args.gleanings,
+        summarize_per_doc=args.summarize_per_doc,
         reports_low=args.reports_low,
         reports_high=args.reports_high,
         price_prompt_per_m=args.price_prompt_per_m,
@@ -75,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"chiamate extract     {result['extract_calls']:,}".replace(",", ".")
           + f"  ({1 + config.gleanings} per TextUnit, gleanings={config.gleanings})")
     print(f"token extract        {result['extract_prompt_tokens']:,} in / {result['extract_completion_tokens']:,} out".replace(",", "."))
+    print(f"chiamate summarize   {result['summarize_calls']:,}".replace(",", ".")
+          + f"  ({config.summarize_per_doc} per documento)")
     print(f"token embedding      {result['embedding_tokens']:,} (stima x{config.embedding_factor} dei TextUnit)".replace(",", "."))
     print()
     print(f"scenario             report   chiamate   token in      token out      costo USD   ~minuti")

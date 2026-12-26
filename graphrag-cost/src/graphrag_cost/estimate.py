@@ -21,11 +21,17 @@ DEFAULT_TEMPLATE_TOKENS = 1850
 DEFAULT_EXTRACT_COMPLETION = 1118
 DEFAULT_REPORT_PROMPT = 2522
 DEFAULT_REPORT_COMPLETION = 592
+# summarize_descriptions: one call per entity/relationship with more than one description.
+# Measured on the 372-ad corpus: 1460 calls (3.9 per document), 903 prompt / 541 completion each.
+DEFAULT_SUMMARIZE_PER_DOC = 3.9
+DEFAULT_SUMMARIZE_PROMPT = 903
+DEFAULT_SUMMARIZE_COMPLETION = 541
 # Embedding tokens measured = 4.0 x tokens of the TextUnits (entity descriptions, community
 # reports and text units are all embedded).
 DEFAULT_EMBEDDING_FACTOR = 4.0
-# Heuristic from the smoke run: 1.3-7.3 communities on 3 documents at 1200/100 chunks.
-DEFAULT_REPORTS_PER_DOC = (0.8, 4.0)
+# Heuristic for the community reports: 0.8-4.5 per document (the 372-ad run produced 1561
+# communities on 372 documents, 4.2 per document).
+DEFAULT_REPORTS_PER_DOC = (0.8, 4.5)
 # Measured average seconds per call with concurrency 8 (3.6 s) on the same smoke run.
 DEFAULT_SECONDS_PER_CALL = 3.6
 
@@ -40,6 +46,9 @@ class EstimateConfig:
     extract_completion_tokens: int = DEFAULT_EXTRACT_COMPLETION
     report_prompt_tokens: int = DEFAULT_REPORT_PROMPT
     report_completion_tokens: int = DEFAULT_REPORT_COMPLETION
+    summarize_per_doc: float = DEFAULT_SUMMARIZE_PER_DOC
+    summarize_prompt_tokens: int = DEFAULT_SUMMARIZE_PROMPT
+    summarize_completion_tokens: int = DEFAULT_SUMMARIZE_COMPLETION
     embedding_factor: float = DEFAULT_EMBEDDING_FACTOR
     reports_low: int | None = None
     reports_high: int | None = None
@@ -106,16 +115,21 @@ def estimate(documents: list[str], config: EstimateConfig) -> dict:
     if low > high:
         low, high = high, low
     embedding_tokens = round(tokens_in_units * config.embedding_factor)
+    summarize_calls = round(len(documents) * config.summarize_per_doc)
 
     def arm(reports: int) -> dict:
-        prompt = extract_prompt_tokens + reports * config.report_prompt_tokens
-        completion = extract_completion_tokens + reports * config.report_completion_tokens
+        prompt = (extract_prompt_tokens
+                  + summarize_calls * config.summarize_prompt_tokens
+                  + reports * config.report_prompt_tokens)
+        completion = (extract_completion_tokens
+                      + summarize_calls * config.summarize_completion_tokens
+                      + reports * config.report_completion_tokens)
         cost = (
             prompt * config.price_prompt_per_m / 1e6
             + completion * config.price_completion_per_m / 1e6
             + embedding_tokens * config.price_embedding_per_m / 1e6
         )
-        calls = extract_calls + reports + 2  # +2: connectivity preflight (chat + embedding)
+        calls = extract_calls + summarize_calls + reports + 2  # +2: connectivity preflight
         return {
             "reports": reports,
             "llm_calls": calls,
@@ -135,6 +149,7 @@ def estimate(documents: list[str], config: EstimateConfig) -> dict:
         "extract_calls": extract_calls,
         "extract_prompt_tokens": extract_prompt_tokens,
         "extract_completion_tokens": extract_completion_tokens,
+        "summarize_calls": summarize_calls,
         "embedding_tokens": embedding_tokens,
         "low": arm(low),
         "high": arm(high),
