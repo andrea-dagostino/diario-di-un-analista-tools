@@ -15,8 +15,15 @@ seeds never leave the machine.
 
 ```bash
 ollama pull qwen3.5:9b
-claude mcp add private-synthetic-data -- uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@ce528ed13f09abae3b07d7a4068f983a00491f8c#subdirectory=private-synthetic-data" private-synthetic-data
+mkdir -p ~/private-synth
+claude mcp add --env PRIVATE_SYNTH_ROOT="$HOME/private-synth" \
+  --transport stdio private-synthetic-data -- \
+  uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@ce528ed13f09abae3b07d7a4068f983a00491f8c#subdirectory=private-synthetic-data" private-synthetic-data
 ```
+
+Copy the command as it is. Without `--env PRIVATE_SYNTH_ROOT` the server falls back to `CLAUDE_PROJECT_DIR`, the project folder the agent reads anyway; keep the folder with the private examples outside the project. The order matters: `--transport stdio` goes between `--env` and the server name, because if the name follows `--env` directly the CLI reads it as another `KEY=value` pair and rejects the command. Tested with Claude Code 2.1.355: `claude mcp get private-synthetic-data` answers `Connected` and lists `PRIVATE_SYNTH_ROOT` under environment variables.
+
+In an `mcp.json` file (Cursor, Pi) the path must be written in full: `~` is not expanded there.
 
 ## Tools
 
