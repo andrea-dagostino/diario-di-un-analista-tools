@@ -70,7 +70,7 @@ uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@
 ## Quick start: local-llm-bench
 
 ```bash
-uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@8c497c9cc550347885a447f2fc6dfeab0e025885#subdirectory=local-llm-bench" \
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@a9f13c65baeee7064606e3141b36e735509ec5e0#subdirectory=local-llm-bench" \
   local-llm-bench --base-url http://127.0.0.1:11434/v1 --model qwen25-7b-q4km \
   --concurrency 1,4,8,32 --repeats 3 --max-tokens 64 \
   --out results.csv --json-out results.json
