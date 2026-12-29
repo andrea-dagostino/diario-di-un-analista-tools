@@ -72,7 +72,7 @@ uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@
 ```bash
 uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@8c497c9cc550347885a447f2fc6dfeab0e025885#subdirectory=local-llm-bench" \
   local-llm-bench --base-url http://127.0.0.1:11434/v1 --model qwen25-7b-q4km \
-  --concurrency 1,4,8,32 --requests 1 --repeats 3 --max-tokens 64 \
+  --concurrency 1,4,8,32 --repeats 3 --max-tokens 64 \
   --out results.csv --json-out results.json
 ```
 
