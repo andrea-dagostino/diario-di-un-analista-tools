@@ -12,6 +12,7 @@ Each tool lives in its own folder, with its own README, dependencies and tests. 
 | [prompt-injection-probe](prompt-injection-probe/) | CLI that runs a documented prompt-injection battery (20 cases, 8 categories, 6 held-out) against the reference agent on Ollama or an OpenAI-compatible endpoint, with the guardrail layers measured one by one and all together. | Prompt injection negli agenti: esempi, tecniche e difese (diariodiunanalista.it) |
 | [skill-audit](skill-audit/) | Read-only audit of a Claude Code `SKILL.md` against the rules measured on 59 public skills: frontmatter, description, body budget, support files, invocation, hygiene. | Claude Code skills: come scrivere SKILL.md efficienti (diariodiunanalista.it) |
 | [graphrag-cost](graphrag-cost/) | Estimate tokens, TextUnits, LLM calls and USD cost of a Microsoft GraphRAG index from the `input/` folder before paying for it. Reads files only: it never runs the index and needs no API key. | GraphRAG in Python (diariodiunanalista.it) |
+| [local-llm-bench](local-llm-bench/) | Benchmark an OpenAI-compatible local LLM endpoint under concurrency levels: tokens per second, TTFT over SSE, peak VRAM via nvidia-smi, CSV/JSON output. | Ollama vs llama.cpp vs vLLM: il confronto misurato (diariodiunanalista.it) |
 
 ## Skill: skill-authoring
 
@@ -64,6 +65,15 @@ uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@
   prompt-injection-probe --target ollama --model qwen3.5:9b --runs 5 \
   --layers none --layers system --layers filter --layers output --layers all \
   --docs docs.json --out results.csv
+```
+
+## Quick start: local-llm-bench
+
+```bash
+uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@8c497c9cc550347885a447f2fc6dfeab0e025885#subdirectory=local-llm-bench" \
+  local-llm-bench --base-url http://127.0.0.1:11434/v1 --model qwen25-7b-q4km \
+  --concurrency 1,4,8,32 --requests 1 --repeats 3 --max-tokens 64 \
+  --out results.csv --json-out results.json
 ```
 
 ## License
