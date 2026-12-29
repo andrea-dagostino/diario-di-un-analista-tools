@@ -29,7 +29,7 @@ Pinnato al commit di rilascio (`8c497c9cc550347885a447f2fc6dfeab0e025885`):
 ```bash
 uvx --from "git+https://github.com/andrea-dagostino/diario-di-un-analista-tools@8c497c9cc550347885a447f2fc6dfeab0e025885#subdirectory=local-llm-bench" \
   local-llm-bench --base-url http://127.0.0.1:11434/v1 --model qwen25-7b-q4km \
-  --concurrency 1,4,8,32 --requests 1 --repeats 3 --max-tokens 64 \
+  --concurrency 1,4,8,32 --repeats 3 --max-tokens 64 \
   --out results.csv --json-out results.json
 ```
 
@@ -60,7 +60,8 @@ con ttft, durata e token).
   `stream_options.include_usage`), altrimenti numero di delta SSE: con server che accorpano più
   token in un delta il conteggio di ripiego sottostima.
 - La VRAM è il massimo di tutta la GPU via `nvidia-smi`: su GPU condivise da altri processi il
-  picco include il loro consumo.
+  picco include il loro consumo. Con più GPU visibili `vram_peak_gb` è il **massimo per GPU**, non
+  la somma: per misurare una macchina a una GPU usare `CUDA_VISIBLE_DEVICES=0`.
 - Solo endpoint OpenAI-compatible in streaming; funzioni native dei runtime non coperte.
 
 ## Test
@@ -69,4 +70,4 @@ con ttft, durata e token).
 PYTHONPATH=local-llm-bench/src uv run --no-project --with pytest pytest local-llm-bench/tests -q
 ```
 
-Licenza MIT (da confermare con il titolare).
+Licenza MIT, 2026 Andrea D'Agostino.
