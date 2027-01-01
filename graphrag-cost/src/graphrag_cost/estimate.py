@@ -32,8 +32,6 @@ DEFAULT_EMBEDDING_FACTOR = 6.836
 # Heuristic for the community reports: 0.8-4.5 per document (the 372-ad run produced 1561
 # communities on 372 documents, 4.2 per document).
 DEFAULT_REPORTS_PER_DOC = (0.8, 4.5)
-# Measured average seconds per call with concurrency 8 (3.6 s) on the same smoke run.
-DEFAULT_SECONDS_PER_CALL = 3.6
 
 
 @dataclass
@@ -57,8 +55,6 @@ class EstimateConfig:
     price_prompt_per_m: float = 0.02
     price_completion_per_m: float = 0.10
     price_embedding_per_m: float = 0.01
-    seconds_per_call: float = DEFAULT_SECONDS_PER_CALL
-    concurrency: int = 8
     fields: list[str] = field(default_factory=list)
 
 
@@ -136,7 +132,6 @@ def estimate(documents: list[str], config: EstimateConfig) -> dict:
             "prompt_tokens": prompt,
             "completion_tokens": completion,
             "cost_usd": round(cost, 4),
-            "wall_minutes": round(calls / config.concurrency * config.seconds_per_call / 60, 1),
         }
 
     return {

@@ -24,3 +24,12 @@ def test_json_output(tmp_path, capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["documents"] == 1
     assert data["low"]["reports"] == 5
+
+
+def test_text_output_has_no_minutes(tmp_path, capsys):
+    (tmp_path / "a.txt").write_text("hello world", encoding="utf-8")
+    code = main(["--input-dir", str(tmp_path), "--reports-low", "5", "--reports-high", "5"])
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "minuti" not in out
+    assert "costo USD" in out

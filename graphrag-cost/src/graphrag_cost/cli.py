@@ -35,8 +35,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--price-prompt-per-m", type=float, default=0.02, help="USD per 1M token in ingresso")
     parser.add_argument("--price-completion-per-m", type=float, default=0.10, help="USD per 1M token in uscita")
     parser.add_argument("--price-embedding-per-m", type=float, default=0.01, help="USD per 1M token di embedding")
-    parser.add_argument("--concurrency", type=int, default=8, help="concurrent_requests di GraphRAG")
-    parser.add_argument("--seconds-per-call", type=float, default=3.6, help="durata media di una chiamata LLM")
     parser.add_argument("--json", action="store_true", help="stampa il risultato in JSON")
     parser.add_argument("--version", action="version", version=f"graphrag-cost {__version__}")
     return parser
@@ -65,8 +63,6 @@ def main(argv: list[str] | None = None) -> int:
         price_prompt_per_m=args.price_prompt_per_m,
         price_completion_per_m=args.price_completion_per_m,
         price_embedding_per_m=args.price_embedding_per_m,
-        seconds_per_call=args.seconds_per_call,
-        concurrency=args.concurrency,
     )
     try:
         result = estimate(documents, config)
@@ -92,11 +88,11 @@ def main(argv: list[str] | None = None) -> int:
           + f"  ({config.summarize_per_doc} per documento)")
     print(f"token embedding      {result['embedding_tokens']:,} (stima x{config.embedding_factor} dei TextUnit)".replace(",", "."))
     print()
-    print(f"scenario             report   chiamate   token in      token out      costo USD   ~minuti")
+    print(f"scenario             report   chiamate   token in      token out      costo USD")
     print(f"minimo               {low['reports']:6d}   {low['llm_calls']:8d}   {low['prompt_tokens']:11,d}   "
-          f"{low['completion_tokens']:11,d}   {low['cost_usd']:9.3f}   {low['wall_minutes']:6.1f}".replace(",", "."))
+          f"{low['completion_tokens']:11,d}   {low['cost_usd']:9.3f}".replace(",", "."))
     print(f"massimo              {high['reports']:6d}   {high['llm_calls']:8d}   {high['prompt_tokens']:11,d}   "
-          f"{high['completion_tokens']:11,d}   {high['cost_usd']:9.3f}   {high['wall_minutes']:6.1f}".replace(",", "."))
+          f"{high['completion_tokens']:11,d}   {high['cost_usd']:9.3f}".replace(",", "."))
     print()
     print(f"prezzi: {config.price_prompt_per_m} / {config.price_completion_per_m} USD per 1M token "
           f"(in/out), {config.price_embedding_per_m} USD per 1M di embedding")

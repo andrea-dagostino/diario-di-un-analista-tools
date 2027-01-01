@@ -1,6 +1,6 @@
 [project]
 name = "graphrag-cost"
-version = "0.1.0"
+version = "0.2.0"
 description = "Estimate tokens, TextUnits, LLM calls and USD cost of a Microsoft GraphRAG index before paying for it. Reads input/ and never runs the index."
 readme = "README.md"
 requires-python = ">=3.10"

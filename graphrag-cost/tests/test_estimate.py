@@ -61,3 +61,10 @@ def test_estimate_scales_linearly_in_reports(tmp_path):
     b = estimate(docs, EstimateConfig(reports_low=100, reports_high=100))
     delta = b["low"]["prompt_tokens"] - a["low"]["prompt_tokens"]
     assert delta == 100 * EstimateConfig().report_prompt_tokens
+
+
+def test_estimate_has_no_minutes_forecast(tmp_path):
+    (tmp_path / "a.txt").write_text("text", encoding="utf-8")
+    res = estimate(read_documents(tmp_path), EstimateConfig())
+    assert "wall_minutes" not in res["low"]
+    assert "wall_minutes" not in res["high"]
